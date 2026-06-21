@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { BriefInput, ToneType, DesignStyle, OutputLanguage } from "@/types/deck";
+import { loadBrandKits, type BrandKit } from "@/lib/brandKits";
 
 interface BriefFormProps {
   onSubmit: (brief: BriefInput) => void;
@@ -60,6 +61,11 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
   const [showApiKey, setShowApiKey] = useState(false);
   const [referenceFileName, setReferenceFileName] = useState<string | null>(null);
   const [referenceError, setReferenceError] = useState<string | null>(null);
+  const [brandKits, setBrandKits] = useState<BrandKit[]>([]);
+
+  useEffect(() => {
+    setBrandKits(loadBrandKits());
+  }, []);
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -102,6 +108,7 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
           useReferenceStyle: true,
           referencePptBase64: base64,
           referenceMediaFiles: undefined,
+          referenceStyle: undefined,
           referencePptUrl: "",
         }));
         setReferenceFileName(pptxFiles[0].name);
@@ -132,6 +139,7 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
         useReferenceStyle: true,
         referencePptBase64: undefined,
         referenceMediaFiles: mediaFiles,
+        referenceStyle: undefined,
         referencePptUrl: "",
       }));
       setReferenceFileName(
@@ -148,6 +156,23 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
       ...prev,
       referencePptBase64: undefined,
       referenceMediaFiles: undefined,
+      referenceStyle: undefined,
+    }));
+  }
+
+  function applyBrandKit(kitId: string) {
+    const kit = brandKits.find((item) => item.id === kitId);
+    if (!kit) return;
+
+    setReferenceError(null);
+    setReferenceFileName(`브랜드 키트: ${kit.companyName}`);
+    setForm((prev) => ({
+      ...prev,
+      useReferenceStyle: true,
+      referencePptUrl: "",
+      referencePptBase64: undefined,
+      referenceMediaFiles: undefined,
+      referenceStyle: kit.referenceStyle,
     }));
   }
 
@@ -161,14 +186,21 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
       delete brief.referencePptUrl;
       delete brief.referencePptBase64;
       delete brief.referenceMediaFiles;
+      delete brief.referenceStyle;
     } else {
-      if (!brief.referencePptUrl && !brief.referencePptBase64 && !brief.referenceMediaFiles?.length) {
+      if (
+        !brief.referencePptUrl &&
+        !brief.referencePptBase64 &&
+        !brief.referenceMediaFiles?.length &&
+        !brief.referenceStyle
+      ) {
         setReferenceError("참조 링크 또는 파일을 입력해주세요.");
         return;
       }
       if (!brief.referencePptUrl) delete brief.referencePptUrl;
       if (!brief.referencePptBase64) delete brief.referencePptBase64;
       if (!brief.referenceMediaFiles?.length) delete brief.referenceMediaFiles;
+      if (!brief.referenceStyle) delete brief.referenceStyle;
     }
     setReferenceError(null);
     onSubmit(brief);
@@ -381,6 +413,28 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
 
         {form.useReferenceStyle && (
           <div className="space-y-3 pt-1">
+            {brandKits.length > 0 && (
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                  저장된 브랜드 키트
+                </label>
+                <select
+                  value=""
+                  onChange={(event) => applyBrandKit(event.target.value)}
+                  className="w-full bg-slate-900 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm transition"
+                >
+                  <option value="" disabled>
+                    브랜드 키트 선택
+                  </option>
+                  {brandKits.map((kit) => (
+                    <option key={kit.id} value={kit.id}>
+                      {kit.companyName} · #{kit.referenceStyle.colors.primary}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1.5">
                 참조 링크 (PPT .pptx 또는 웹 URL)
@@ -396,6 +450,7 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
                       ...prev,
                       referencePptBase64: undefined,
                       referenceMediaFiles: undefined,
+                      referenceStyle: undefined,
                     }));
                   }
                 }}

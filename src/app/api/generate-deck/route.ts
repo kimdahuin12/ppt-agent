@@ -7,6 +7,25 @@ import { createMockProvider } from "@/lib/llm/mockProvider";
 import { resolveReferenceStyle } from "@/lib/ppt/resolveReferenceStyle";
 import type { BriefInput, GenerationStatus } from "@/types/deck";
 
+const ReferenceStyleSchema = z.object({
+  slideCount: z.number().int().positive(),
+  slideStructure: z.array(z.string()),
+  colors: z.object({
+    background: z.string(),
+    primary: z.string(),
+    accent: z.string(),
+    text: z.string(),
+    surface: z.string(),
+    isDark: z.boolean(),
+  }),
+  fonts: z.object({
+    title: z.string(),
+    body: z.string(),
+  }),
+  layoutPatterns: z.array(z.string()),
+  summary: z.string(),
+});
+
 const BriefInputSchema = z.object({
   topic: z.string().min(1).max(200),
   purpose: z.string().min(1).max(300),
@@ -31,6 +50,7 @@ const BriefInputSchema = z.object({
     )
     .max(8)
     .optional(),
+  referenceStyle: ReferenceStyleSchema.optional(),
 });
 
 export async function POST(req: NextRequest) {

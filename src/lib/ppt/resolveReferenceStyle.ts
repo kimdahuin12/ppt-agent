@@ -66,6 +66,10 @@ export async function resolveReferenceStyle(
 ): Promise<ReferenceStyleProfile | null> {
   if (!brief.useReferenceStyle) return null;
 
+  if (brief.referenceStyle) {
+    return brief.referenceStyle;
+  }
+
   if (brief.referenceMediaFiles?.length) {
     return parseReferenceMedia(brief.referenceMediaFiles);
   }
