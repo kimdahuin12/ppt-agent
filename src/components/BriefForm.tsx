@@ -1,0 +1,280 @@
+"use client";
+
+import { useState } from "react";
+import type { BriefInput, ToneType, DesignStyle, OutputLanguage } from "@/types/deck";
+
+interface BriefFormProps {
+  onSubmit: (brief: BriefInput) => void;
+  isLoading: boolean;
+}
+
+const TONE_OPTIONS: { value: ToneType; label: string; emoji: string }[] = [
+  { value: "professional", label: "전문적", emoji: "💼" },
+  { value: "friendly", label: "친근한", emoji: "😊" },
+  { value: "interview", label: "면접용", emoji: "🎯" },
+  { value: "investment", label: "투자제안용", emoji: "💰" },
+  { value: "portfolio", label: "포트폴리오용", emoji: "🎨" },
+];
+
+const STYLE_OPTIONS: { value: DesignStyle; label: string; desc: string }[] = [
+  { value: "minimal", label: "미니멀", desc: "깔끔하고 심플한 흰 배경" },
+  { value: "business", label: "비즈니스", desc: "정통 기업 느낌의 네이비" },
+  { value: "tech", label: "테크", desc: "다크 모드 개발자 스타일" },
+  { value: "portfolio", label: "포트폴리오", desc: "감각적인 크리에이티브 스타일" },
+];
+
+const LANG_OPTIONS: { value: OutputLanguage; label: string }[] = [
+  { value: "ko", label: "한국어" },
+  { value: "en", label: "English" },
+];
+
+export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
+  const [form, setForm] = useState<BriefInput>({
+    topic: "",
+    purpose: "",
+    audience: "",
+    slideCount: 8,
+    includeContent: "",
+    excludeContent: "",
+    tone: "professional",
+    designStyle: "tech",
+    language: "ko",
+    apiKey: "",
+  });
+
+  const [showApiKey, setShowApiKey] = useState(false);
+
+  function handleChange(
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) {
+    const { name, value } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "slideCount" ? Number(value) : value,
+    }));
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const brief = { ...form };
+    if (!brief.apiKey) delete brief.apiKey;
+    if (!brief.excludeContent) delete brief.excludeContent;
+    onSubmit(brief);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="md:col-span-2">
+          <label className="block text-sm font-semibold text-slate-300 mb-1.5">
+            발표 주제 <span className="text-red-400">*</span>
+          </label>
+          <input
+            name="topic"
+            value={form.topic}
+            onChange={handleChange}
+            required
+            placeholder="예: AI 기반 B2B SaaS 투자 제안"
+            className="w-full bg-slate-800 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 placeholder-slate-500 transition"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-1.5">
+            발표 목적 <span className="text-red-400">*</span>
+          </label>
+          <input
+            name="purpose"
+            value={form.purpose}
+            onChange={handleChange}
+            required
+            placeholder="예: 시리즈 A 투자 유치"
+            className="w-full bg-slate-800 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 placeholder-slate-500 transition"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-1.5">
+            대상 청중 <span className="text-red-400">*</span>
+          </label>
+          <input
+            name="audience"
+            value={form.audience}
+            onChange={handleChange}
+            required
+            placeholder="예: VC 심사역, 엔젤 투자자"
+            className="w-full bg-slate-800 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 placeholder-slate-500 transition"
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <label className="block text-sm font-semibold text-slate-300 mb-1.5">
+            포함해야 할 내용 <span className="text-red-400">*</span>
+          </label>
+          <textarea
+            name="includeContent"
+            value={form.includeContent}
+            onChange={handleChange}
+            required
+            rows={3}
+            placeholder="예: 팀 소개, 시장 분석, 제품 데모, 수익 모델, 투자금 사용 계획"
+            className="w-full bg-slate-800 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 placeholder-slate-500 transition resize-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-1.5">
+            제외할 내용
+          </label>
+          <input
+            name="excludeContent"
+            value={form.excludeContent}
+            onChange={handleChange}
+            placeholder="예: 기술 세부 스펙, 내부 재무 데이터"
+            className="w-full bg-slate-800 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 placeholder-slate-500 transition"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-1.5">
+            슬라이드 수
+          </label>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              name="slideCount"
+              min={4}
+              max={20}
+              value={form.slideCount}
+              onChange={handleChange}
+              className="flex-1 accent-cyan-400"
+            />
+            <span className="w-10 text-center text-cyan-400 font-bold text-lg">
+              {form.slideCount}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-semibold text-slate-300 mb-2">
+          발표 톤
+        </label>
+        <div className="grid grid-cols-5 gap-2">
+          {TONE_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, tone: opt.value }))}
+              className={`flex flex-col items-center gap-1 py-2.5 px-2 rounded-lg border text-xs font-medium transition ${
+                form.tone === opt.value
+                  ? "border-cyan-400 bg-cyan-400/10 text-cyan-300"
+                  : "border-slate-600 bg-slate-800 text-slate-400 hover:border-slate-400"
+              }`}
+            >
+              <span className="text-xl">{opt.emoji}</span>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-semibold text-slate-300 mb-2">
+          디자인 스타일
+        </label>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          {STYLE_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, designStyle: opt.value }))}
+              className={`flex flex-col items-start gap-1 p-3 rounded-lg border text-left transition ${
+                form.designStyle === opt.value
+                  ? "border-purple-400 bg-purple-400/10 text-purple-300"
+                  : "border-slate-600 bg-slate-800 text-slate-400 hover:border-slate-400"
+              }`}
+            >
+              <span className="font-semibold text-sm">{opt.label}</span>
+              <span className="text-xs opacity-70">{opt.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <div>
+          <label className="block text-sm font-semibold text-slate-300 mb-1.5">
+            출력 언어
+          </label>
+          <div className="flex gap-2">
+            {LANG_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setForm((p) => ({ ...p, language: opt.value }))}
+                className={`px-4 py-2 rounded-lg border text-sm font-medium transition ${
+                  form.language === opt.value
+                    ? "border-emerald-400 bg-emerald-400/10 text-emerald-300"
+                    : "border-slate-600 bg-slate-800 text-slate-400 hover:border-slate-400"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="border border-slate-700 rounded-xl p-4 bg-slate-800/50">
+        <button
+          type="button"
+          onClick={() => setShowApiKey((p) => !p)}
+          className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 transition"
+        >
+          <span className="text-lg">{showApiKey ? "🔒" : "🔑"}</span>
+          <span>OpenAI API Key (선택) — 없으면 데모 모드로 실행</span>
+          <span className="ml-auto">{showApiKey ? "▲" : "▼"}</span>
+        </button>
+        {showApiKey && (
+          <div className="mt-3">
+            <input
+              name="apiKey"
+              value={form.apiKey}
+              onChange={handleChange}
+              type="password"
+              placeholder="sk-proj-..."
+              className="w-full bg-slate-900 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 placeholder-slate-600 font-mono text-sm transition"
+            />
+            <p className="mt-1.5 text-xs text-slate-500">
+              Key는 브라우저에서 서버로만 전송되며 저장되지 않습니다.
+              서버에 OPENAI_API_KEY 환경변수가 설정된 경우 입력 불필요.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <button
+        type="submit"
+        disabled={isLoading}
+        className={`w-full py-4 rounded-xl font-bold text-lg transition flex items-center justify-center gap-2 ${
+          isLoading
+            ? "bg-slate-700 text-slate-400 cursor-not-allowed"
+            : "bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/30"
+        }`}
+      >
+        {isLoading ? (
+          <>
+            <span className="animate-spin text-xl">⚙️</span>
+            AI가 PPT를 생성하고 있습니다...
+          </>
+        ) : (
+          <>
+            <span>✨</span>
+            PPT 생성 시작
+          </>
+        )}
+      </button>
+    </form>
+  );
+}
