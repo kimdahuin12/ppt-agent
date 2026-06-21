@@ -67,6 +67,9 @@ OPENAI_API_KEY=sk-proj-your-key-here
 
 # AI 검증·수정 루프 최대 횟수 (기본값: 2, 최대: 3)
 # MAX_REVISION_ITERATIONS=2
+
+# Vercel/serverless URL 캡처 대안 (선택)
+# SCREENSHOT_API_URL=https://your-screenshot-service.example.com/capture
 ```
 
 | 변수 | 필수 | 설명 |
@@ -74,6 +77,7 @@ OPENAI_API_KEY=sk-proj-your-key-here
 | `OPENAI_API_KEY` | 선택 | OpenAI API 키. 없으면 자동으로 데모 모드 |
 | `OPENAI_MODEL` | 선택 | 사용할 모델 (기본: `gpt-4o-mini`) |
 | `ENABLE_VISION_STYLE` | 선택 | URL 캡처 후 Vision 스타일 분석 (기본: API Key 있을 때 자동) |
+| `SCREENSHOT_API_URL` | 선택 | Vercel 등 Playwright 실행이 어려운 환경에서 사용할 외부 Screenshot API |
 
 ### URL 참조 스타일 (Phase 1)
 
@@ -85,6 +89,10 @@ npx playwright install chromium
 ```
 
 캡처 실패 시 HTML 메타(`theme-color` 등) 기반 폴백으로 동작합니다.
+
+Vercel/serverless 배포에서는 Playwright 브라우저 실행이 제한될 수 있으므로
+`SCREENSHOT_API_URL`을 설정해 외부 Screenshot API를 우선 사용하세요.
+자세한 설정은 [`docs/vercel-screenshot-api.md`](docs/vercel-screenshot-api.md)를 참고하세요.
 
 ---
 
@@ -240,6 +248,7 @@ vercel
 # 환경변수 설정
 vercel env add OPENAI_API_KEY
 vercel env add OPENAI_MODEL
+vercel env add SCREENSHOT_API_URL
 ```
 
 ### 자체 서버

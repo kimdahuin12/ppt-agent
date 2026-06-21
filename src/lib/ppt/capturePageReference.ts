@@ -69,9 +69,67 @@ function setCachedCaptureProfile(cacheKey: string, profile: ReferenceStyleProfil
   trimCaptureCache();
 }
 
+async function takeScreenshotFromApi(url: string): Promise<Buffer | null> {
+  const endpoint = process.env.SCREENSHOT_API_URL?.trim();
+  if (!endpoint) return null;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Accept: "image/png,application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      url,
+      width: 1280,
+      height: 720,
+      fullPage: false,
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Screenshot API 캡처 실패 (${response.status})`);
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    const data = (await response.json()) as {
+      screenshotBase64?: string;
+      base64?: string;
+      dataUrl?: string;
+    };
+    const base64 =
+      data.screenshotBase64 ??
+      data.base64 ??
+      data.dataUrl?.replace(/^data:image\/[a-zA-Z]+;base64,/, "");
+    if (!base64) {
+      throw new Error("Screenshot API 응답에 base64 이미지가 없습니다.");
+    }
+    return Buffer.from(base64, "base64");
+  }
+
+  return Buffer.from(await response.arrayBuffer());
+}
+
 async function takeScreenshot(url: string): Promise<Buffer> {
+  let apiError: string | null = null;
+  try {
+    const apiScreenshot = await takeScreenshotFromApi(url);
+    if (apiScreenshot) return apiScreenshot;
+  } catch (err) {
+    apiError = err instanceof Error ? err.message : "Screenshot API 캡처 실패";
+  }
+
   const { chromium } = await import("playwright");
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true }).catch((err: unknown) => {
+    const playwrightError = err instanceof Error ? err.message : "Playwright 실행 실패";
+    throw new Error(
+      apiError
+        ? `${apiError}; ${playwrightError}`
+        : playwrightError
+    );
+  });
   try {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 720 },
