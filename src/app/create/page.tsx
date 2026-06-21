@@ -12,15 +12,73 @@ import { briefsMatch } from "@/lib/deck/validators";
 
 type PageState = "form" | "generating" | "result";
 
-const CACHE_KEY = "ppt-agent-last-result";
+const LEGACY_CACHE_KEY = "ppt-agent-last-result";
+const RESULT_CACHE_KEY = "ppt-agent-last-result-v2";
+const PPTX_CACHE_PREFIX = "ppt-agent-pptx:";
+
+interface CachedResultRecord {
+  version: 2;
+  result: GenerationResult;
+  pptxCacheKey: string;
+  updatedAt: string;
+}
+
+function getPptxCacheKey(result: GenerationResult): string {
+  const deckStamp = result.deckSpec.generatedAt || new Date().toISOString();
+  return `${PPTX_CACHE_PREFIX}${deckStamp}:${result.deckSpec.totalSlides}`;
+}
+
+function getCachedPptx(pptxCacheKey: string): string | null {
+  try {
+    return sessionStorage.getItem(pptxCacheKey);
+  } catch {
+    return null;
+  }
+}
+
+function setCachedPptx(pptxCacheKey: string, pptxBase64: string) {
+  try {
+    sessionStorage.setItem(pptxCacheKey, pptxBase64);
+  } catch {
+    // Large PPTX payloads should not break the metadata cache.
+  }
+}
+
+function setCachedRecord(record: CachedResultRecord) {
+  try {
+    localStorage.setItem(RESULT_CACHE_KEY, JSON.stringify(record));
+  } catch {
+    // localStorage quota exceeded
+  }
+}
 
 function getCachedResult(brief: BriefInput): { result: GenerationResult; pptxBase64: string } | null {
   try {
-    const cached = localStorage.getItem(CACHE_KEY);
+    const cached = localStorage.getItem(RESULT_CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached) as CachedResultRecord;
+      const cachedBrief = parsed.result?.brief as BriefInput | undefined;
+      const pptxBase64 = getCachedPptx(parsed.pptxCacheKey);
+      if (cachedBrief && pptxBase64 && briefsMatch(brief, cachedBrief)) {
+        return { result: parsed.result, pptxBase64 };
+      }
+    }
+
+    const legacyCached = localStorage.getItem(LEGACY_CACHE_KEY);
+    if (legacyCached) {
+      const parsed = JSON.parse(legacyCached) as {
+        result?: GenerationResult;
+        pptxBase64?: string;
+      };
+      const cachedBrief = parsed.result?.brief as BriefInput | undefined;
+      if (parsed.result && parsed.pptxBase64 && cachedBrief && briefsMatch(brief, cachedBrief)) {
+        setCachedResult(parsed.result, parsed.pptxBase64);
+        localStorage.removeItem(LEGACY_CACHE_KEY);
+        return { result: parsed.result, pptxBase64: parsed.pptxBase64 };
+      }
+    }
+
     if (!cached) return null;
-    const parsed = JSON.parse(cached);
-    const cachedBrief = parsed.result?.brief as BriefInput | undefined;
-    if (cachedBrief && briefsMatch(brief, cachedBrief)) return parsed;
     return null;
   } catch {
     return null;
@@ -28,10 +86,54 @@ function getCachedResult(brief: BriefInput): { result: GenerationResult; pptxBas
 }
 
 function setCachedResult(result: GenerationResult, pptxBase64: string) {
+  const pptxCacheKey = getPptxCacheKey(result);
+  setCachedPptx(pptxCacheKey, pptxBase64);
+  setCachedRecord({
+    version: 2,
+    result,
+    pptxCacheKey,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+function updateCachedDeckResult(result: GenerationResult) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ result, pptxBase64 }));
+    const cached = localStorage.getItem(RESULT_CACHE_KEY);
+    if (!cached) return;
+    const parsed = JSON.parse(cached) as CachedResultRecord;
+    setCachedRecord({
+      ...parsed,
+      result,
+      updatedAt: new Date().toISOString(),
+    });
   } catch {
-    // localStorage quota exceeded
+    // Cache updates should never block slide editing.
+  }
+}
+
+function updateCachedPptx(result: GenerationResult, pptxBase64: string) {
+  const pptxCacheKey = getPptxCacheKey(result);
+  setCachedPptx(pptxCacheKey, pptxBase64);
+
+  try {
+    const cached = localStorage.getItem(RESULT_CACHE_KEY);
+    const parsed = cached ? (JSON.parse(cached) as CachedResultRecord) : null;
+    if (parsed?.pptxCacheKey && parsed.pptxCacheKey !== pptxCacheKey) {
+      sessionStorage.removeItem(parsed.pptxCacheKey);
+    }
+    setCachedRecord({
+      version: 2,
+      result,
+      pptxCacheKey,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch {
+    setCachedRecord({
+      version: 2,
+      result,
+      pptxCacheKey,
+      updatedAt: new Date().toISOString(),
+    });
   }
 }
 
@@ -52,7 +154,8 @@ export default function CreatePage() {
     setResult((prev) => {
       if (!prev) return prev;
       const next = { ...prev, deckSpec: updatedDeck };
-      setCachedResult(next, newPptxBase64);
+      updateCachedDeckResult(next);
+      updateCachedPptx(next, newPptxBase64);
       return next;
     });
     setPptxBase64(newPptxBase64);
