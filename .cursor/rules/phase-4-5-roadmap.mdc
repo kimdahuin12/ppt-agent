@@ -1,0 +1,20 @@
+---
+description: ROADMAP Phase 4·5 연속 개발 시 적용 — 한 번에 체크리스트 1항목만 구현
+alwaysApply: false
+globs: ROADMAP.md,src/**/*
+---
+
+# Phase 4·5 연속 개발 규칙
+
+ROADMAP Phase 4 또는 5 작업 요청 시:
+
+1. `ROADMAP.md`에서 Phase 4 → Phase 5 순으로 **첫 `- [ ]` 항목 하나만** 선택
+2. 최소 범위 diff로 구현; 기존 `SlideCanvasEditor`, `edit-slide`, `capturePageReference` 패턴 재사용
+3. `npm run build` 통과 확인
+4. 완료 항목만 `- [x]`로 갱신
+5. 사용자가 commit을 요청하지 않으면 commit하지 않음
+
+Phase 4: 경량 slide critique, pptx 캐시, URL 캡처 서버 캐시, Vercel Playwright  
+Phase 5: OAuth, 드래그 재정렬, WebSocket, PDF/이미지 참조, 브랜드 키트
+
+Automations webhook/cron prefill: `.cursor/automations/phase-4-5-continuous.json`

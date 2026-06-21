@@ -28,7 +28,9 @@ export function briefsMatch(a: BriefInput, b: BriefInput): boolean {
     (a.excludeContent ?? "") === (b.excludeContent ?? "") &&
     a.tone === b.tone &&
     a.designStyle === b.designStyle &&
-    a.language === b.language
+    a.language === b.language &&
+    (a.useReferenceStyle ?? false) === (b.useReferenceStyle ?? false) &&
+    (a.referencePptUrl ?? "") === (b.referencePptUrl ?? "")
   );
 }
 

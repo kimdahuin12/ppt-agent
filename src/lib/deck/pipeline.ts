@@ -15,6 +15,11 @@ import {
 
 export type StatusCallback = (status: GenerationStatus) => void;
 
+function attachReferenceStyle(deck: DeckSpec, brief: BriefInput): DeckSpec {
+  if (!brief.referenceStyle) return deck;
+  return { ...deck, referenceStyle: brief.referenceStyle };
+}
+
 export { renderPptx } from "@/lib/ppt/renderPptx";
 
 export async function analyzeBrief(
@@ -73,6 +78,7 @@ export async function runDeckPipeline(
   });
 
   let deck = await generateDeckSpec(brief, analysis, provider);
+  deck = attachReferenceStyle(deck, brief);
 
   let critique: CritiqueResult;
   let iteration = 0;
@@ -98,6 +104,7 @@ export async function runDeckPipeline(
     });
 
     deck = await reviseDeckSpec(deck, critique, brief, provider);
+    deck = attachReferenceStyle(deck, brief);
 
     onStatus({
       step: "critiquing",

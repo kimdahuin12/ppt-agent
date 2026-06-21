@@ -1,0 +1,26 @@
+{
+  "name": "PPT Agent Phase 4-5 연속 개발",
+  "description": "Webhook 수동 실행 시 ROADMAP Phase 4→5 미완료 항목을 1개씩 구현·검증·push합니다.",
+  "workflow": {
+    "triggers": [
+      {
+        "webhook": {}
+      }
+    ],
+    "actions": [],
+    "prompts": [
+      {
+        "prompt": "ppt-agent **자율 개발 — ROADMAP Phase 4·5** 실행 (수동 webhook 트리거).\n\n## 필독\n- ROADMAP.md\n- AGENTS.md\n- .cursor/rules/phase-4-5-roadmap.mdc\n\n## 목표\n사용자 추가 지시 없이 ROADMAP Phase 4 → Phase 5 순서로 [ ] 항목을 완료.\n**한 실행당 체크리스트 1개만** 구현.\n\n## 루프 (한 실행)\n1. ROADMAP.md에서 Phase 4 첫 [ ] 찾기 (Phase 4 완료 시 Phase 5)\n2. 구현: 기존 패턴 재사용 (SlideCanvasEditor, edit-slide, capturePageReference, renderPptx)\n3. 검증: `npm run build` (실패 시 수정 후 재실행)\n4. ROADMAP [x] 체크\n5. commit + push (.env 제외)\n6. 종료 보고: 완료 항목, 변경 파일, build 결과, 다음 [ ] 항목\n\n## Phase 4\n- 슬라이드 수정 후 경량 critique\n- pptxBase64 클라이언트 캐시 최적화\n- 참조 캡처 서버 캐시 (URL hash 24h)\n- Playwright Vercel 배포 (Dockerfile 또는 Screenshot API)\n\n## Phase 5\n- Google Slides / Canva OAuth\n- 슬라이드 드래그 재정렬\n- WebSocket 협업\n- PDF/이미지 시퀀스 참조\n- 브랜드 키트 저장\n\n## 블로커\nOAuth/API키 필요 시 Mock + README 문서화 후 나머지 계속.\n모든 Phase [x]면 \"전체 완료\" 보고."
+      }
+    ],
+    "model": "",
+    "agentOptions": {
+      "skipInstall": false
+    },
+    "memoryEnabled": true,
+    "gitConfig": {
+      "repo": "kimdahuin12/ppt-agent",
+      "branch": "main"
+    }
+  }
+}

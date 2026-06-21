@@ -43,6 +43,8 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
   });
 
   const [showApiKey, setShowApiKey] = useState(false);
+  const [referenceFileName, setReferenceFileName] = useState<string | null>(null);
+  const [referenceError, setReferenceError] = useState<string | null>(null);
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -54,11 +56,64 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
     }));
   }
 
+  async function handleReferenceFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setReferenceError(null);
+
+    if (!file.name.toLowerCase().endsWith(".pptx")) {
+      setReferenceError("PPTX 파일만 업로드할 수 있습니다.");
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      setReferenceError("파일 크기는 15MB 이하여야 합니다.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      const base64 = result.split(",")[1] ?? result;
+      setForm((prev) => ({
+        ...prev,
+        useReferenceStyle: true,
+        referencePptBase64: base64,
+        referencePptUrl: "",
+      }));
+      setReferenceFileName(file.name);
+    };
+    reader.onerror = () => setReferenceError("파일을 읽을 수 없습니다.");
+    reader.readAsDataURL(file);
+  }
+
+  function clearReferenceFile() {
+    setReferenceFileName(null);
+    setForm((prev) => ({
+      ...prev,
+      referencePptBase64: undefined,
+    }));
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const brief = { ...form };
     if (!brief.apiKey) delete brief.apiKey;
     if (!brief.excludeContent) delete brief.excludeContent;
+    if (!brief.useReferenceStyle) {
+      delete brief.useReferenceStyle;
+      delete brief.referencePptUrl;
+      delete brief.referencePptBase64;
+    } else {
+      if (!brief.referencePptUrl && !brief.referencePptBase64) {
+        setReferenceError("참조 PPT URL 또는 파일을 입력해주세요.");
+        return;
+      }
+      if (!brief.referencePptUrl) delete brief.referencePptUrl;
+      if (!brief.referencePptBase64) delete brief.referencePptBase64;
+    }
+    setReferenceError(null);
     onSubmit(brief);
   }
 
@@ -224,6 +279,110 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="border border-slate-700 rounded-xl p-4 bg-slate-800/50 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <label className="block text-sm font-semibold text-slate-300">
+              참조 PPT 스타일 매칭
+            </label>
+            <p className="text-xs text-slate-500 mt-1">
+              참고 PPT·웹 URL·파일을 제공하면 유사한 색상·레이아웃·구조로 생성합니다.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (form.useReferenceStyle) {
+                setReferenceFileName(null);
+                setReferenceError(null);
+              }
+              setForm((prev) => ({
+                ...prev,
+                useReferenceStyle: !prev.useReferenceStyle,
+                ...(prev.useReferenceStyle
+                  ? { referencePptUrl: "", referencePptBase64: undefined }
+                  : {}),
+              }));
+            }}
+            className={`relative w-11 h-6 rounded-full transition shrink-0 ${
+              form.useReferenceStyle ? "bg-cyan-500" : "bg-slate-600"
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${
+                form.useReferenceStyle ? "translate-x-5" : ""
+              }`}
+            />
+          </button>
+        </div>
+
+        {form.useReferenceStyle && (
+          <div className="space-y-3 pt-1">
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                참조 링크 (PPT .pptx 또는 웹 URL)
+              </label>
+              <input
+                name="referencePptUrl"
+                value={form.referencePptUrl ?? ""}
+                onChange={(e) => {
+                  handleChange(e);
+                  if (e.target.value) {
+                    setReferenceFileName(null);
+                    setForm((prev) => ({ ...prev, referencePptBase64: undefined }));
+                  }
+                }}
+                placeholder="https://example.com 또는 https://.../template.pptx"
+                className="w-full bg-slate-900 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 placeholder-slate-600 text-sm transition"
+              />
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-slate-500">
+              <span className="flex-1 h-px bg-slate-700" />
+              또는
+              <span className="flex-1 h-px bg-slate-700" />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                PPT 파일 업로드
+              </label>
+              {referenceFileName ? (
+                <div className="flex items-center gap-2 bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5">
+                  <span className="text-sm text-cyan-300 flex-1 truncate">
+                    📎 {referenceFileName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearReferenceFile}
+                    className="text-xs text-slate-400 hover:text-red-400 transition"
+                  >
+                    제거
+                  </button>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-600 rounded-lg cursor-pointer bg-slate-900/50 hover:border-cyan-400/50 hover:bg-slate-900 transition">
+                  <span className="text-2xl mb-1">📄</span>
+                  <span className="text-xs text-slate-400">
+                    .pptx 파일을 드래그하거나 클릭 (최대 15MB)
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    onChange={handleReferenceFile}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
+            {referenceError && (
+              <p className="text-xs text-red-400">{referenceError}</p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="border border-slate-700 rounded-xl p-4 bg-slate-800/50">

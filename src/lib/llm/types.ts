@@ -1,4 +1,4 @@
-import type { BriefAnalysis, BriefInput, CritiqueResult, DeckSpec } from "@/types/deck";
+import type { BriefAnalysis, BriefInput, CritiqueResult, DeckSpec, SlideSpec } from "@/types/deck";
 
 export interface LLMProvider {
   name: string;
@@ -6,6 +6,7 @@ export interface LLMProvider {
   generateDeckSpec(brief: BriefInput, analysis: BriefAnalysis): Promise<DeckSpec>;
   critiqueDeckSpec(deck: DeckSpec, brief: BriefInput): Promise<CritiqueResult>;
   reviseDeckSpec(deck: DeckSpec, critique: CritiqueResult, brief: BriefInput): Promise<DeckSpec>;
+  editSlide(deck: DeckSpec, slideNumber: number, instruction: string, brief: BriefInput): Promise<SlideSpec>;
 }
 
 export interface LLMConfig {

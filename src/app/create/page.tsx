@@ -4,7 +4,7 @@ import { useState, useCallback } from "react";
 import Link from "next/link";
 import BriefForm from "@/components/BriefForm";
 import GenerationStatusView from "@/components/GenerationStatus";
-import DeckPreview from "@/components/DeckPreview";
+import SlideCanvasEditor from "@/components/SlideCanvasEditor";
 import CritiqueReport from "@/components/CritiqueReport";
 import DownloadButtons from "@/components/DownloadButtons";
 import type { BriefInput, GenerationResult, GenerationStatus } from "@/types/deck";
@@ -48,10 +48,22 @@ export default function CreatePage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const handleDeckUpdate = useCallback((updatedDeck: GenerationResult["deckSpec"], newPptxBase64: string) => {
+    setResult((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, deckSpec: updatedDeck };
+      setCachedResult(next, newPptxBase64);
+      return next;
+    });
+    setPptxBase64(newPptxBase64);
+  }, []);
+
   const handleSubmit = useCallback(async (brief: BriefInput) => {
     setIsSubmitting(true);
 
-    const cached = getCachedResult(brief);
+    const cached = !brief.useReferenceStyle && !brief.referencePptBase64
+      ? getCachedResult(brief)
+      : null;
     if (cached) {
       setResult(cached.result);
       setPptxBase64(cached.pptxBase64);
@@ -79,6 +91,8 @@ export default function CreatePage() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let streamError: string | null = null;
+      let completed = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -97,15 +111,17 @@ export default function CreatePage() {
               setStatus(event.status as GenerationStatus);
               if (event.demoMode !== undefined) setDemoMode(event.demoMode);
             } else if (event.type === "complete") {
+              completed = true;
               setResult(event.result as GenerationResult);
               setPptxBase64(event.pptxBase64 as string);
               setDemoMode(event.result.demoMode);
               setCachedResult(event.result, event.pptxBase64);
             } else if (event.type === "error") {
-              setError(event.message as string);
+              streamError = event.message as string;
+              setError(streamError);
               setStatus({
                 step: "error",
-                message: event.message as string,
+                message: streamError,
                 progress: 0,
               });
             }
@@ -115,7 +131,16 @@ export default function CreatePage() {
         }
       }
 
-      setPageState("result");
+      if (streamError) {
+        setPageState("generating");
+      } else if (completed) {
+        setPageState("result");
+      } else {
+        const msg = "생성이 완료되지 않았습니다. 다시 시도해주세요.";
+        setError(msg);
+        setStatus({ step: "error", message: msg, progress: 0 });
+        setPageState("generating");
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "알 수 없는 오류";
       setError(msg);
@@ -226,9 +251,14 @@ export default function CreatePage() {
               <div className="lg:col-span-2 space-y-4">
                 <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5">
                   <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">
-                    슬라이드 구성 미리보기
+                    슬라이드 캔버스
                   </h2>
-                  <DeckPreview deck={result.deckSpec} />
+                  <SlideCanvasEditor
+                    deck={result.deckSpec}
+                    brief={result.brief}
+                    demoMode={result.demoMode}
+                    onDeckUpdate={handleDeckUpdate}
+                  />
                 </div>
 
                 <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5">

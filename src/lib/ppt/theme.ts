@@ -1,4 +1,5 @@
 import type { DesignStyle } from "@/types/deck";
+import type { ReferenceStyleProfile } from "@/types/deck";
 
 export interface ThemeColors {
   background: string;
@@ -101,8 +102,48 @@ const themes: Record<DesignStyle, Theme> = {
   },
 };
 
-export function getTheme(style: DesignStyle): Theme {
-  return themes[style] ?? themes.minimal;
+export function getTheme(
+  style: DesignStyle,
+  referenceStyle?: ReferenceStyleProfile
+): Theme {
+  const base = themes[style] ?? themes.minimal;
+  if (!referenceStyle) return base;
+  return applyReferenceStyle(base, referenceStyle);
+}
+
+export function applyReferenceStyle(
+  base: Theme,
+  ref: ReferenceStyleProfile
+): Theme {
+  const { colors: c, fonts } = ref;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: c.background,
+      primary: c.primary,
+      accent: c.accent,
+      text: c.text,
+      textLight: c.isDark ? c.text : "FFFFFF",
+      textMuted: c.isDark ? "8B949E" : "666666",
+      surface: c.surface,
+      secondary: c.primary,
+      border: c.isDark ? "30363D" : "E0E0E0",
+      slideNumColor: c.isDark ? "8B949E" : "999999",
+    },
+    font: {
+      title: fonts.title || base.font.title,
+      body: fonts.body || base.font.body,
+    },
+  };
+}
+
+export function isDarkTheme(
+  designStyle: DesignStyle,
+  referenceStyle?: ReferenceStyleProfile
+): boolean {
+  if (referenceStyle) return referenceStyle.colors.isDark;
+  return designStyle === "tech";
 }
 
 export function hexToRgb(hex: string): string {

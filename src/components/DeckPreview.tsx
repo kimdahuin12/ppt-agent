@@ -120,6 +120,13 @@ export default function DeckPreview({ deck }: DeckPreviewProps) {
         </div>
       </div>
 
+      {deck.referenceStyle && (
+        <div className="p-3 bg-cyan-500/10 rounded-xl border border-cyan-500/20 text-xs text-cyan-300/90">
+          <span className="font-semibold">참조 PPT 스타일 적용</span>
+          <span className="text-cyan-400/70"> — {deck.referenceStyle.summary}</span>
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-1.5">
         {Object.entries(typeCount).map(([type, count]) => (
           <span

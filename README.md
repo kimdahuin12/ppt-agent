@@ -73,7 +73,18 @@ OPENAI_API_KEY=sk-proj-your-key-here
 |------|------|------|
 | `OPENAI_API_KEY` | 선택 | OpenAI API 키. 없으면 자동으로 데모 모드 |
 | `OPENAI_MODEL` | 선택 | 사용할 모델 (기본: `gpt-4o-mini`) |
-| `MAX_REVISION_ITERATIONS` | 선택 | 검증·수정 루프 횟수 (기본: `2`, 최대: `3`) |
+| `ENABLE_VISION_STYLE` | 선택 | URL 캡처 후 Vision 스타일 분석 (기본: API Key 있을 때 자동) |
+
+### URL 참조 스타일 (Phase 1)
+
+웹 URL을 참조로 입력하면 Playwright로 페이지를 캡처해 색상·레이아웃을 추출합니다.
+
+```bash
+# 최초 1회 — Chromium 설치 (로컬 개발)
+npx playwright install chromium
+```
+
+캡처 실패 시 HTML 메타(`theme-color` 등) 기반 폴백으로 동작합니다.
 
 ---
 

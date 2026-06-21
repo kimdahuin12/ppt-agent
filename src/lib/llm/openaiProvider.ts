@@ -5,13 +5,29 @@ import type {
   BriefInput,
   CritiqueResult,
   DeckSpec,
+  SlideSpec,
 } from "@/types/deck";
-import { DeckSpecSchema } from "@/lib/deck/schema";
+import { DeckSpecSchema, SlideSpecSchema } from "@/lib/deck/schema";
 
 function buildSystemPrompt(language: string): string {
   return language === "ko"
     ? "당신은 전문 프레젠테이션 컨설턴트이자 PPT 기획 전문가입니다. 한국어로 응답하세요. 항상 유효한 JSON만 반환합니다."
     : "You are a professional presentation consultant and PPT planning expert. Respond in English. Always return valid JSON only.";
+}
+
+function buildReferenceStylePrompt(brief: BriefInput): string {
+  if (!brief.useReferenceStyle || !brief.referenceStyle) return "";
+
+  const ref = brief.referenceStyle;
+  return `
+[참조 PPT 스타일 매칭]
+사용자가 참조 PPT를 제공했습니다. 아래 특성을 최대한 반영하여 유사한 형태의 덱을 생성하세요.
+- ${ref.summary}
+- 슬라이드 구조 참고: ${ref.slideStructure.join(" → ")}
+- 레이아웃 패턴: ${ref.layoutPatterns.join(", ") || "기본"}
+- 참조 PPT 슬라이드 수(${ref.slideCount}장)와 유사한 흐름·밀도를 유지하되, 요청된 슬라이드 수(${brief.slideCount}장)에 맞게 조정
+- layoutHint 필드에 참조 PPT의 레이아웃 특성(예: accent-bar, bullet-list, multi-block)을 반영
+`;
 }
 
 export function createOpenAIProvider(config: LLMConfig): LLMProvider {
@@ -72,7 +88,7 @@ export function createOpenAIProvider(config: LLMConfig): LLMProvider {
 
       const prompt = `
 다음 정보를 바탕으로 완전한 PPT 덱 스펙을 JSON으로 생성하세요. 언어: ${lang}
-
+${buildReferenceStylePrompt(brief)}
 주제: ${brief.topic}
 목적: ${brief.purpose}
 대상: ${brief.audience}
@@ -200,6 +216,44 @@ ${JSON.stringify(deck, null, 2)}
         return raw as unknown as DeckSpec;
       }
       return parsed.data as DeckSpec;
+    },
+
+    async editSlide(
+      deck: DeckSpec,
+      slideNumber: number,
+      instruction: string,
+      brief: BriefInput
+    ): Promise<SlideSpec> {
+      const slide = deck.slides.find((s) => s.slideNumber === slideNumber);
+      if (!slide) throw new Error(`슬라이드 ${slideNumber}을 찾을 수 없습니다.`);
+
+      const prompt = `
+다음 PPT 슬라이드 하나만 사용자 지시에 맞게 수정하세요. slideNumber와 slideType은 유지하세요.
+
+덱 컨텍스트:
+- 제목: ${deck.title}
+- 톤: ${deck.tone}
+- 언어: ${deck.language}
+
+현재 슬라이드:
+${JSON.stringify(slide, null, 2)}
+
+사용자 수정 요청:
+${instruction}
+
+수정된 슬라이드 JSON 하나만 반환하세요 (slides 배열이 아닌 단일 객체).`;
+
+      const raw = await callJSON<Record<string, unknown>>(
+        buildSystemPrompt(brief.language),
+        prompt
+      );
+      raw.slideNumber = slideNumber;
+      raw.slideType = slide.slideType;
+      const parsed = SlideSpecSchema.safeParse(raw);
+      if (!parsed.success) {
+        return { ...slide, keyMessage: `${slide.keyMessage} (수정됨)` };
+      }
+      return parsed.data as SlideSpec;
     },
   };
 }

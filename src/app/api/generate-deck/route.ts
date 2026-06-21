@@ -4,6 +4,7 @@ import { runDeckPipeline } from "@/lib/deck/pipeline";
 import { renderPptx } from "@/lib/ppt/renderPptx";
 import { createOpenAIProvider } from "@/lib/llm/openaiProvider";
 import { createMockProvider } from "@/lib/llm/mockProvider";
+import { resolveReferenceStyle } from "@/lib/ppt/resolveReferenceStyle";
 import type { BriefInput, GenerationStatus } from "@/types/deck";
 
 const BriefInputSchema = z.object({
@@ -17,6 +18,9 @@ const BriefInputSchema = z.object({
   designStyle: z.enum(["minimal", "business", "tech", "portfolio"]),
   language: z.enum(["ko", "en"]),
   apiKey: z.string().optional(),
+  useReferenceStyle: z.boolean().optional(),
+  referencePptUrl: z.string().max(2000).optional(),
+  referencePptBase64: z.string().max(20_000_000).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -47,6 +51,21 @@ export async function POST(req: NextRequest) {
         const serverApiKey = process.env.OPENAI_API_KEY;
         const apiKey = brief.apiKey || serverApiKey;
         const isDemo = !apiKey;
+
+        if (brief.useReferenceStyle) {
+          sendEvent({
+            type: "status",
+            status: {
+              step: "analyzing",
+              message: "참조 PPT 스타일 분석 중...",
+              progress: 3,
+            } satisfies GenerationStatus,
+            demoMode: isDemo,
+          });
+
+          brief.referenceStyle = (await resolveReferenceStyle(brief)) ?? undefined;
+          delete brief.referencePptBase64;
+        }
 
         const provider = isDemo
           ? createMockProvider()

@@ -1,0 +1,25 @@
+{
+  "name": "PPT Agent Phase 4-5 일일 진행",
+  "description": "평일 오전 9시(KST)마다 ROADMAP Phase 4→5 다음 미완료 항목 1개를 자동 구현합니다. webhook 버전과 동일한 프롬프트, cron 트리거.",
+  "workflow": {
+    "triggers": [
+      {
+        "cron": {
+          "cron": "0 0 * * 1-5"
+        }
+      }
+    ],
+    "actions": [],
+    "prompts": [
+      "ppt-agent 저장소(kimdahuin12/ppt-agent)에서 ROADMAP.md Phase 4·5 연속 개발을 진행합니다.\n\n## 매 실행 절차 (항목 1개만)\n1. ROADMAP.md를 읽고 Phase 4에서 첫 번째 `- [ ]` 항목을 찾습니다. Phase 4가 모두 `- [x]`이면 Phase 5로 넘어갑니다. Phase 5도 모두 완료면 \"모든 Phase 완료\"를 보고하고 종료합니다.\n2. 해당 항목 **하나만** 구현합니다. 기존 코드 스타일·AGENTS.md·node_modules/next/dist/docs/ Next.js 규칙을 따릅니다.\n3. `npm run build` 실행 후 오류가 있으면 수정합니다.\n4. ROADMAP.md 해당 체크박스를 `- [x]`로 업데이트합니다.\n5. 변경 파일·요약·다음 미완료 항목을 보고합니다. 사용자가 commit을 요청하지 않았으면 commit/push 하지 않습니다.\n\n## Phase 4 범위\n- 슬라이드 수정 후 경량 critique (해당 슬라이드만)\n- pptxBase64 클라이언트 캐시 최적화\n- 참조 캡처 결과 서버 캐시 (URL hash → 24h)\n- Playwright Vercel 배포 (Dockerfile 또는 Screenshot API)\n\n## Phase 5 범위\n- Google Slides / Canva OAuth 연동\n- 슬라이드 드래그 재정렬\n- 실시간 협업 (WebSocket)\n- PDF / 이미지 시퀀스 참조\n- 브랜드 키트 저장 (referenceStyle 프리셋)\n\n## 핵심 파일\n- ROADMAP.md\n- src/components/SlideCanvasEditor.tsx\n- src/app/api/edit-slide/route.ts\n- src/lib/ppt/capturePageReference.ts\n- src/lib/ppt/renderPptx.ts"
+    ],
+    "memoryEnabled": true,
+    "agentOptions": {
+      "skipInstall": false
+    },
+    "gitConfig": {
+      "repo": "kimdahuin12/ppt-agent",
+      "branch": "main"
+    }
+  }
+}

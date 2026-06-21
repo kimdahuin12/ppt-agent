@@ -37,6 +37,27 @@ export type DesignStyle =
 
 export type OutputLanguage = "ko" | "en";
 
+/** 참조 PPT에서 추출한 스타일 프로필 */
+export interface ReferenceStyleProfile {
+  slideCount: number;
+  slideStructure: string[];
+  colors: {
+    background: string;
+    primary: string;
+    accent: string;
+    text: string;
+    surface: string;
+    isDark: boolean;
+  };
+  fonts: {
+    title: string;
+    body: string;
+  };
+  layoutPatterns: string[];
+  /** LLM 프롬프트용 요약 설명 */
+  summary: string;
+}
+
 export interface SlideSpec {
   slideNumber: number;
   slideType: SlideType;
@@ -64,6 +85,8 @@ export interface DeckSpec {
   totalSlides: number;
   slides: SlideSpec[];
   generatedAt: string;
+  /** 참조 PPT에서 추출한 커스텀 테마 (있을 경우 렌더링에 우선 적용) */
+  referenceStyle?: ReferenceStyleProfile;
 }
 
 export interface CritiqueResult {
@@ -102,6 +125,14 @@ export interface BriefInput {
   designStyle: DesignStyle;
   language: OutputLanguage;
   apiKey?: string;
+  /** 참조 PPT 스타일 매칭 활성화 */
+  useReferenceStyle?: boolean;
+  /** 참조 PPT 다운로드 URL (.pptx 직접 링크) */
+  referencePptUrl?: string;
+  /** 참조 PPT 파일 (base64, 클라이언트 업로드) */
+  referencePptBase64?: string;
+  /** 서버에서 파싱 후 채워지는 스타일 프로필 */
+  referenceStyle?: ReferenceStyleProfile;
 }
 
 export interface BriefAnalysis {

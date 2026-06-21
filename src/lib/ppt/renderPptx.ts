@@ -1,6 +1,6 @@
 import pptxgen from "pptxgenjs";
 import type { DeckSpec, SlideSpec } from "@/types/deck";
-import { getTheme } from "./theme";
+import { getTheme, isDarkTheme } from "./theme";
 import {
   SLIDE,
   FONT_SIZES,
@@ -25,7 +25,7 @@ const SHAPE = {
 
 export async function renderPptx(deck: DeckSpec): Promise<ArrayBuffer> {
   const pptx = new pptxgen();
-  const theme = getTheme(deck.designStyle);
+  const theme = getTheme(deck.designStyle, deck.referenceStyle);
 
   pptx.layout = "LAYOUT_WIDE";
   pptx.title = deck.title;
@@ -47,7 +47,7 @@ function addSlideContent(
   theme: ReturnType<typeof getTheme>,
   deck: DeckSpec
 ) {
-  const isDark = deck.designStyle === "tech";
+  const isDark = isDarkTheme(deck.designStyle, deck.referenceStyle);
   const textColor = isDark ? theme.colors.textLight : theme.colors.text;
   const mutedColor = theme.colors.textMuted;
 
