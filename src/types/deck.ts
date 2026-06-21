@@ -37,6 +37,8 @@ export type DesignStyle =
 
 export type OutputLanguage = "ko" | "en";
 
+export type LLMProviderName = "openai" | "gemini";
+
 /** 참조 PPT에서 추출한 스타일 프로필 */
 export interface ReferenceStyleProfile {
   slideCount: number;
@@ -124,6 +126,8 @@ export interface BriefInput {
   tone: ToneType;
   designStyle: DesignStyle;
   language: OutputLanguage;
+  /** 사용할 LLM (기본: openai 또는 LLM_PROVIDER 환경변수) */
+  llmProvider?: LLMProviderName;
   apiKey?: string;
   /** 참조 PPT 스타일 매칭 활성화 */
   useReferenceStyle?: boolean;
@@ -148,6 +152,8 @@ export interface GenerationResult {
   critique: CritiqueResult;
   iterations: number;
   demoMode: boolean;
+  /** 실제 사용된 LLM (데모 시 mock) */
+  llmProvider: LLMProviderName | "mock";
   brief: BriefInput;
   analysis: BriefAnalysis;
 }

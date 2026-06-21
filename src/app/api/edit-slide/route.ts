@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createOpenAIProvider } from "@/lib/llm/openaiProvider";
-import { createMockProvider } from "@/lib/llm/mockProvider";
 import { renderPptx } from "@/lib/ppt/renderPptx";
 import { normalizeDeckSpec } from "@/lib/deck/validators";
+import { resolveLLMProvider } from "@/lib/llm/resolveProvider";
 import type { BriefInput, DeckSpec } from "@/types/deck";
 
 const EditSlideSchema = z.object({
@@ -16,6 +15,7 @@ const EditSlideSchema = z.object({
     audience: z.string(),
     tone: z.enum(["professional", "friendly", "interview", "investment", "portfolio"]),
     language: z.enum(["ko", "en"]),
+    llmProvider: z.enum(["openai", "gemini"]).optional(),
   }),
   apiKey: z.string().optional(),
 });
@@ -34,16 +34,30 @@ export async function POST(req: NextRequest) {
 
     const { deckSpec, slideNumber, instruction, brief, apiKey: clientKey } = parsed.data;
     const deck = deckSpec as unknown as DeckSpec;
-    const apiKey = clientKey || process.env.OPENAI_API_KEY;
-    const provider = apiKey ? createOpenAIProvider({ apiKey }) : createMockProvider();
+    const briefInput = {
+      ...brief,
+      apiKey: clientKey,
+    } as BriefInput;
 
-    const briefInput = brief as BriefInput;
-    const updatedSlide = await provider.editSlide(deck, slideNumber, instruction, briefInput);
+    const { provider } = resolveLLMProvider(briefInput);
+    const result = await provider.editSlide(deck, slideNumber, instruction, briefInput);
+
+    if (!result.applied) {
+      return NextResponse.json(
+        {
+          applied: false,
+          error: "수정이 반영되지 않았습니다. AI 응답 형식이 올바르지 않습니다.",
+          validationErrors: result.validationErrors ?? [],
+        },
+        { status: 422 }
+      );
+    }
 
     const updatedDeck = normalizeDeckSpec({
       ...deck,
+      ...(result.designStyle ? { designStyle: result.designStyle } : {}),
       slides: deck.slides.map((s) =>
-        s.slideNumber === slideNumber ? updatedSlide : s
+        s.slideNumber === slideNumber ? result.slide : s
       ),
       generatedAt: new Date().toISOString(),
     });
@@ -52,10 +66,13 @@ export async function POST(req: NextRequest) {
     const pptxBase64 = Buffer.from(pptxBuffer).toString("base64");
 
     return NextResponse.json({
+      applied: true,
       deckSpec: updatedDeck,
-      updatedSlide,
+      updatedSlide: result.slide,
+      designStyleChanged: Boolean(result.designStyle),
       pptxBase64,
       demoMode: provider.name === "mock",
+      llmProvider: provider.name,
     });
   } catch (err) {
     const message =

@@ -87,3 +87,24 @@ Phase 4(품질·성능) → Phase 5(고도화)를 **항목 1개씩 순차 구현
 | ROADMAP을 못 읽음 | main에 `ROADMAP.md` 커밋·푸시 여부 확인 |
 | build 실패 | Agent가 수정 후 재시도; 수동으로 `npm run build` 확인 |
 | Playwright 항목 | 로컬 `npx playwright install chromium` / Vercel은 Phase 4 Dockerfile 항목 참고 |
+
+---
+
+## 등록된 Webhook
+
+```
+https://api2.cursor.sh/automations/webhook/a0abd1c8-5483-4fa3-84bc-e19d51618fb0
+```
+
+### 실행 (curl)
+
+Automations UI → **Generate auth header** → `crsr_...` 토큰 복사:
+
+```bash
+curl -X POST "https://api2.cursor.sh/automations/webhook/a0abd1c8-5483-4fa3-84bc-e19d51618fb0" \
+  -H "Authorization: Bearer crsr_<토큰>" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+토큰 없이 호출 시 `401` — 정상. 실행 상태는 [cursor.com/automations](https://cursor.com/automations) → Runs에서 확인.

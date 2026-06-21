@@ -82,5 +82,8 @@ export async function resolveReferenceStyle(
     return parseReferencePptx(await fetchPptxFromUrl(url));
   }
 
-  return capturePageReference(url, brief.apiKey);
+  return capturePageReference(url, {
+    apiKey: brief.apiKey,
+    llmProvider: brief.llmProvider,
+  });
 }

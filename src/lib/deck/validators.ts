@@ -29,6 +29,7 @@ export function briefsMatch(a: BriefInput, b: BriefInput): boolean {
     a.tone === b.tone &&
     a.designStyle === b.designStyle &&
     a.language === b.language &&
+    (a.llmProvider ?? "openai") === (b.llmProvider ?? "openai") &&
     (a.useReferenceStyle ?? false) === (b.useReferenceStyle ?? false) &&
     (a.referencePptUrl ?? "") === (b.referencePptUrl ?? "")
   );

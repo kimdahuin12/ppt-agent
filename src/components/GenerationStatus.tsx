@@ -36,7 +36,7 @@ export default function GenerationStatusView({
           <div>
             <span className="text-yellow-300 font-semibold text-sm">데모 모드</span>
             <p className="text-yellow-400/70 text-xs">
-              API Key 없이 샘플 데이터로 PPT를 생성합니다. 실제 AI 생성을 사용하려면 OpenAI API Key를 입력하세요.
+              API Key 없이 샘플 데이터로 PPT를 생성합니다. OpenAI 또는 Gemini API Key를 입력하거나 서버 환경변수를 설정하세요.
             </p>
           </div>
         </div>

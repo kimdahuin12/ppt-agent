@@ -232,9 +232,12 @@ export default function CreatePage() {
               <div>
                 <h1 className="text-2xl font-black">{result.deckSpec.title}</h1>
                 <p className="text-slate-500 text-sm mt-1">
-                  {result.demoMode ? "⚡ 데모 모드로 생성됨" : "🤖 AI로 생성됨"} ·
-                  슬라이드 {result.deckSpec.totalSlides}장 ·
-                  검증 {result.iterations}회
+                  {result.demoMode
+                    ? "⚡ 데모 모드로 생성됨"
+                    : result.llmProvider === "gemini"
+                      ? "✨ Gemini로 생성됨"
+                      : "🤖 OpenAI로 생성됨"}{" "}
+                  · 슬라이드 {result.deckSpec.totalSlides}장 · 검증 {result.iterations}회
                 </p>
               </div>
               <div className="text-right">

@@ -128,6 +128,7 @@ export async function runDeckPipeline(
     critique,
     iterations: iteration,
     demoMode: provider.name === "mock",
+    llmProvider: provider.name,
     brief,
     analysis,
   };

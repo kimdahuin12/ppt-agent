@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runDeckPipeline } from "@/lib/deck/pipeline";
 import { renderPptx } from "@/lib/ppt/renderPptx";
-import { createOpenAIProvider } from "@/lib/llm/openaiProvider";
-import { createMockProvider } from "@/lib/llm/mockProvider";
+import { resolveLLMProvider } from "@/lib/llm/resolveProvider";
 import { resolveReferenceStyle } from "@/lib/ppt/resolveReferenceStyle";
 import type { BriefInput, GenerationStatus } from "@/types/deck";
 
@@ -17,6 +16,7 @@ const BriefInputSchema = z.object({
   tone: z.enum(["professional", "friendly", "interview", "investment", "portfolio"]),
   designStyle: z.enum(["minimal", "business", "tech", "portfolio"]),
   language: z.enum(["ko", "en"]),
+  llmProvider: z.enum(["openai", "gemini"]).optional(),
   apiKey: z.string().optional(),
   useReferenceStyle: z.boolean().optional(),
   referencePptUrl: z.string().max(2000).optional(),
@@ -48,9 +48,7 @@ export async function POST(req: NextRequest) {
         }
 
         const brief = parsed.data as BriefInput;
-        const serverApiKey = process.env.OPENAI_API_KEY;
-        const apiKey = brief.apiKey || serverApiKey;
-        const isDemo = !apiKey;
+        const { provider, isDemo, llmProvider } = resolveLLMProvider(brief);
 
         if (brief.useReferenceStyle) {
           sendEvent({
@@ -61,18 +59,12 @@ export async function POST(req: NextRequest) {
               progress: 3,
             } satisfies GenerationStatus,
             demoMode: isDemo,
+            llmProvider,
           });
 
           brief.referenceStyle = (await resolveReferenceStyle(brief)) ?? undefined;
           delete brief.referencePptBase64;
         }
-
-        const provider = isDemo
-          ? createMockProvider()
-          : createOpenAIProvider({
-              apiKey,
-              model: process.env.OPENAI_MODEL,
-            });
 
         sendEvent({
           type: "status",
@@ -80,17 +72,18 @@ export async function POST(req: NextRequest) {
             step: "analyzing",
             message: isDemo
               ? "[데모 모드] 발표 브리프 분석 중..."
-              : "발표 브리프 분석 중...",
+              : `[${llmProvider === "gemini" ? "Gemini" : "OpenAI"}] 발표 브리프 분석 중...`,
             progress: 5,
           } satisfies GenerationStatus,
           demoMode: isDemo,
+          llmProvider,
         });
 
         const result = await runDeckPipeline(
           brief,
           provider,
           (status: GenerationStatus) => {
-            sendEvent({ type: "status", status, demoMode: isDemo });
+            sendEvent({ type: "status", status, demoMode: isDemo, llmProvider });
           }
         );
 
@@ -103,6 +96,7 @@ export async function POST(req: NextRequest) {
             score: result.critique.score,
           } satisfies GenerationStatus,
           demoMode: isDemo,
+          llmProvider,
         });
 
         const pptxBuffer = await renderPptx(result.deckSpec);
@@ -115,6 +109,7 @@ export async function POST(req: NextRequest) {
             critique: result.critique,
             iterations: result.iterations,
             demoMode: result.demoMode,
+            llmProvider: result.llmProvider,
             brief: result.brief,
             analysis: result.analysis,
           },

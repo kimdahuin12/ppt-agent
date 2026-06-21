@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { BriefInput, ToneType, DesignStyle, OutputLanguage } from "@/types/deck";
+import type { BriefInput, ToneType, DesignStyle, OutputLanguage, LLMProviderName } from "@/types/deck";
 
 interface BriefFormProps {
   onSubmit: (brief: BriefInput) => void;
@@ -28,6 +28,11 @@ const LANG_OPTIONS: { value: OutputLanguage; label: string }[] = [
   { value: "en", label: "English" },
 ];
 
+const LLM_OPTIONS: { value: LLMProviderName; label: string; desc: string }[] = [
+  { value: "openai", label: "OpenAI", desc: "GPT-4o-mini" },
+  { value: "gemini", label: "Gemini", desc: "Gemini 2.5 Flash" },
+];
+
 export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
   const [form, setForm] = useState<BriefInput>({
     topic: "",
@@ -39,6 +44,7 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
     tone: "professional",
     designStyle: "tech",
     language: "ko",
+    llmProvider: "openai",
     apiKey: "",
   });
 
@@ -257,6 +263,29 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
         </div>
       </div>
 
+      <div>
+        <label className="block text-sm font-semibold text-slate-300 mb-2">
+          AI 모델
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {LLM_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setForm((p) => ({ ...p, llmProvider: opt.value }))}
+              className={`flex flex-col items-start gap-1 p-3 rounded-lg border text-left transition ${
+                (form.llmProvider ?? "openai") === opt.value
+                  ? "border-amber-400 bg-amber-400/10 text-amber-200"
+                  : "border-slate-600 bg-slate-800 text-slate-400 hover:border-slate-400"
+              }`}
+            >
+              <span className="font-semibold text-sm">{opt.label}</span>
+              <span className="text-xs opacity-70">{opt.desc}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex items-center gap-4">
         <div>
           <label className="block text-sm font-semibold text-slate-300 mb-1.5">
@@ -392,7 +421,9 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
           className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 transition"
         >
           <span className="text-lg">{showApiKey ? "🔒" : "🔑"}</span>
-          <span>OpenAI API Key (선택) — 없으면 데모 모드로 실행</span>
+          <span>
+            {(form.llmProvider ?? "openai") === "gemini" ? "Gemini" : "OpenAI"} API Key (선택) — 없으면 데모 모드
+          </span>
           <span className="ml-auto">{showApiKey ? "▲" : "▼"}</span>
         </button>
         {showApiKey && (
@@ -402,12 +433,18 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
               value={form.apiKey}
               onChange={handleChange}
               type="password"
-              placeholder="sk-proj-..."
+              placeholder={
+                (form.llmProvider ?? "openai") === "gemini" ? "AIza..." : "sk-proj-..."
+              }
               className="w-full bg-slate-900 border border-slate-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400 placeholder-slate-600 font-mono text-sm transition"
             />
             <p className="mt-1.5 text-xs text-slate-500">
               Key는 브라우저에서 서버로만 전송되며 저장되지 않습니다.
-              서버에 OPENAI_API_KEY 환경변수가 설정된 경우 입력 불필요.
+              서버에{" "}
+              {(form.llmProvider ?? "openai") === "gemini"
+                ? "GEMINI_API_KEY"
+                : "OPENAI_API_KEY"}{" "}
+              환경변수가 설정된 경우 입력 불필요.
             </p>
           </div>
         )}

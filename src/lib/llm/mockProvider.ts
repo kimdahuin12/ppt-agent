@@ -135,21 +135,24 @@ export function createMockProvider(): LLMProvider {
       slideNumber: number,
       instruction: string,
       brief: BriefInput
-    ): Promise<SlideSpec> {
+    ): Promise<import("@/lib/deck/normalizeLlmOutput").EditSlideResult> {
       await delay(600);
       const slide = deck.slides.find((s) => s.slideNumber === slideNumber);
       if (!slide) throw new Error(`슬라이드 ${slideNumber}을 찾을 수 없습니다.`);
 
       const isKo = brief.language === "ko";
       return {
-        ...slide,
-        title: isKo ? `${slide.title} (수정됨)` : `${slide.title} (edited)`,
-        keyMessage: isKo
-          ? `요청 반영: ${instruction.slice(0, 80)}`
-          : `Applied: ${instruction.slice(0, 80)}`,
-        bullets: slide.bullets?.map((b, i) =>
-          i === 0 ? (isKo ? `[수정] ${b}` : `[Edited] ${b}`) : b
-        ),
+        applied: true,
+        slide: {
+          ...slide,
+          title: isKo ? `${slide.title} (수정됨)` : `${slide.title} (edited)`,
+          keyMessage: isKo
+            ? `요청 반영: ${instruction.slice(0, 80)}`
+            : `Applied: ${instruction.slice(0, 80)}`,
+          bullets: slide.bullets?.map((b, i) =>
+            i === 0 ? (isKo ? `[수정] ${b}` : `[Edited] ${b}`) : b
+          ),
+        },
       };
     },
   };

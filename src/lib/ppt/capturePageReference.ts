@@ -1,4 +1,4 @@
-import type { ReferenceStyleProfile } from "@/types/deck";
+import type { LLMProviderName, ReferenceStyleProfile } from "@/types/deck";
 import { extractColorsFromImage } from "./extractStyleFromImage";
 import { extractStyleFromHtml } from "./extractStyleFromHtml";
 import { describeVisualStyle } from "./describeVisualStyle";
@@ -20,7 +20,7 @@ async function takeScreenshot(url: string): Promise<Buffer> {
 
 export async function capturePageReference(
   url: string,
-  apiKey?: string
+  options?: { apiKey?: string; llmProvider?: LLMProviderName }
 ): Promise<ReferenceStyleProfile> {
   let screenshot: Buffer | null = null;
   let captureError: string | null = null;
@@ -42,7 +42,7 @@ export async function capturePageReference(
 
   const colors = await extractColorsFromImage(screenshot);
   const screenshotBase64 = screenshot.toString("base64");
-  const visualDescription = await describeVisualStyle(screenshotBase64, apiKey);
+  const visualDescription = await describeVisualStyle(screenshotBase64, options);
 
   const layoutPatterns = ["full-bleed-title", "accent-bar"];
   if (colors.isDark) layoutPatterns.push("multi-block");
