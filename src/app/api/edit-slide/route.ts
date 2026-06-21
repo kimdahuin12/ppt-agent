@@ -47,6 +47,12 @@ export async function POST(req: NextRequest) {
       ),
       generatedAt: new Date().toISOString(),
     });
+    const slideCritique = await provider.critiqueSlide(
+      updatedDeck,
+      slideNumber,
+      instruction,
+      briefInput
+    );
 
     const pptxBuffer = await renderPptx(updatedDeck);
     const pptxBase64 = Buffer.from(pptxBuffer).toString("base64");
@@ -54,6 +60,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       deckSpec: updatedDeck,
       updatedSlide,
+      slideCritique,
       pptxBase64,
       demoMode: provider.name === "mock",
     });

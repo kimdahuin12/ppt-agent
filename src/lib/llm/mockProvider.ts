@@ -4,6 +4,7 @@ import type {
   BriefInput,
   CritiqueResult,
   DeckSpec,
+  SlideCritiqueResult,
   SlideSpec,
 } from "@/types/deck";
 import { getSampleDeck } from "@/lib/deck/sampleDeck";
@@ -150,6 +151,55 @@ export function createMockProvider(): LLMProvider {
         bullets: slide.bullets?.map((b, i) =>
           i === 0 ? (isKo ? `[수정] ${b}` : `[Edited] ${b}`) : b
         ),
+      };
+    },
+
+    async critiqueSlide(
+      deck: DeckSpec,
+      slideNumber: number,
+      instruction: string,
+      brief: BriefInput
+    ): Promise<SlideCritiqueResult> {
+      await delay(300);
+      const slide = deck.slides.find((s) => s.slideNumber === slideNumber);
+      if (!slide) throw new Error(`슬라이드 ${slideNumber}을 찾을 수 없습니다.`);
+
+      const isKo = brief.language === "ko";
+      const bulletCount = slide.bullets?.length ?? 0;
+      const score = bulletCount > 4 ? 76 : 88;
+
+      return {
+        slideNumber,
+        score,
+        grade: score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : "D",
+        passed: score >= 85,
+        summary: isKo
+          ? `수정 요청("${instruction.slice(0, 40)}")이 해당 슬라이드에 반영되었습니다. 현재 구조는 발표에 바로 사용할 수 있는 수준입니다.`
+          : `The edit request ("${instruction.slice(0, 40)}") was applied to this slide. The current structure is ready for presentation use.`,
+        checks: {
+          instructionAlignment: 90,
+          clarity: 88,
+          informationDensity: bulletCount > 3 ? 82 : 90,
+          toneConsistency: 87,
+        },
+        issues:
+          bulletCount > 3
+            ? [
+                {
+                  severity: "low",
+                  slideNumber,
+                  description: isKo
+                    ? "bullet이 다소 많아 시선이 분산될 수 있습니다"
+                    : "The slide has several bullets, which may split attention",
+                  suggestion: isKo
+                    ? "핵심 bullet 2-3개만 남기면 더 선명합니다"
+                    : "Keep only 2-3 key bullets for stronger focus",
+                },
+              ]
+            : [],
+        suggestions: isKo
+          ? ["다음 수정에서는 제목과 첫 bullet의 중복 여부를 확인하세요."]
+          : ["In the next edit, check whether the title and first bullet overlap."],
       };
     },
   };

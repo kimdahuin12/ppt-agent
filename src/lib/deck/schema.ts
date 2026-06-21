@@ -53,6 +53,29 @@ export const SlideSpecSchema = z.object({
     .optional(),
 });
 
+export const CritiqueIssueSchema = z.object({
+  severity: z.enum(["high", "medium", "low"]),
+  slideNumber: z.number().int().positive().optional(),
+  description: z.string().min(1).max(240),
+  suggestion: z.string().min(1).max(240),
+});
+
+export const SlideCritiqueResultSchema = z.object({
+  slideNumber: z.number().int().positive(),
+  score: z.number().int().min(0).max(100),
+  grade: z.enum(["A", "B", "C", "D", "F"]),
+  summary: z.string().min(1).max(320),
+  passed: z.boolean(),
+  checks: z.object({
+    instructionAlignment: z.number().int().min(0).max(100),
+    clarity: z.number().int().min(0).max(100),
+    informationDensity: z.number().int().min(0).max(100),
+    toneConsistency: z.number().int().min(0).max(100),
+  }),
+  issues: z.array(CritiqueIssueSchema).max(3),
+  suggestions: z.array(z.string().min(1).max(160)).max(3),
+});
+
 export const DeckSpecSchema = z.object({
   title: z.string().min(1).max(100),
   purpose: z.string().min(1),
@@ -67,3 +90,4 @@ export const DeckSpecSchema = z.object({
 
 export type DeckSpecSchemaType = z.infer<typeof DeckSpecSchema>;
 export type SlideSpecSchemaType = z.infer<typeof SlideSpecSchema>;
+export type SlideCritiqueResultSchemaType = z.infer<typeof SlideCritiqueResultSchema>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import type { DeckSpec, SlideSpec, BriefInput } from "@/types/deck";
+import type { DeckSpec, SlideSpec, BriefInput, SlideCritiqueResult } from "@/types/deck";
 import { getTheme, isDarkTheme } from "@/lib/ppt/theme";
 
 interface SlideCanvasEditorProps {
@@ -205,8 +205,11 @@ export default function SlideCanvasEditor({
   const [instruction, setInstruction] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [slideCritique, setSlideCritique] = useState<SlideCritiqueResult | null>(null);
 
   const slide = deck.slides[selected];
+  const latestSlideCritique =
+    slideCritique?.slideNumber === slide?.slideNumber ? slideCritique : null;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -221,6 +224,7 @@ export default function SlideCanvasEditor({
     if (!instruction.trim() || !slide) return;
     setIsEditing(true);
     setEditError(null);
+    setSlideCritique(null);
 
     try {
       const res = await fetch("/api/edit-slide", {
@@ -245,6 +249,7 @@ export default function SlideCanvasEditor({
       if (!res.ok) throw new Error(data.error ?? "수정 실패");
 
       onDeckUpdate(data.deckSpec as DeckSpec, data.pptxBase64 as string);
+      setSlideCritique(data.slideCritique as SlideCritiqueResult);
       setInstruction("");
     } catch (err) {
       setEditError(err instanceof Error ? err.message : "슬라이드 수정 중 오류");
@@ -254,6 +259,15 @@ export default function SlideCanvasEditor({
   }, [instruction, slide, deck, brief, onDeckUpdate]);
 
   if (!slide) return null;
+
+  const critiqueChecks = latestSlideCritique
+    ? [
+        ["요청 반영", latestSlideCritique.checks.instructionAlignment],
+        ["명확성", latestSlideCritique.checks.clarity],
+        ["정보 밀도", latestSlideCritique.checks.informationDensity],
+        ["톤 일관성", latestSlideCritique.checks.toneConsistency],
+      ]
+    : [];
 
   return (
     <div className="space-y-4">
@@ -312,6 +326,60 @@ export default function SlideCanvasEditor({
         >
           {isEditing ? "AI 수정 중..." : "이 슬라이드 수정 적용"}
         </button>
+
+        {latestSlideCritique && (
+          <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/10 p-3 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-cyan-200">
+                  슬라이드 경량 검증
+                </p>
+                <p className="mt-1 text-xs text-slate-300">
+                  {latestSlideCritique.summary}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="text-lg font-black text-cyan-200">
+                  {latestSlideCritique.score}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  {latestSlideCritique.passed ? "통과" : "확인 필요"}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {critiqueChecks.map(([label, score]) => (
+                <div key={label} className="rounded-lg bg-slate-900/70 px-2.5 py-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">{label}</span>
+                    <span className="font-semibold text-slate-200">{score}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {latestSlideCritique.issues.length > 0 && (
+              <div className="space-y-1">
+                {latestSlideCritique.issues.map((issue, i) => (
+                  <p key={i} className="text-xs text-yellow-200/90">
+                    {issue.description} - {issue.suggestion}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {latestSlideCritique.suggestions.length > 0 && (
+              <ul className="space-y-1">
+                {latestSlideCritique.suggestions.map((suggestion, i) => (
+                  <li key={i} className="text-xs text-slate-400">
+                    다음 제안: {suggestion}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

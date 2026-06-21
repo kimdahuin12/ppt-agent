@@ -114,6 +114,22 @@ export interface CritiqueIssue {
   suggestion: string;
 }
 
+export interface SlideCritiqueResult {
+  slideNumber: number;
+  score: number;
+  grade: "A" | "B" | "C" | "D" | "F";
+  summary: string;
+  passed: boolean;
+  checks: {
+    instructionAlignment: number;
+    clarity: number;
+    informationDensity: number;
+    toneConsistency: number;
+  };
+  issues: CritiqueIssue[];
+  suggestions: string[];
+}
+
 export interface BriefInput {
   topic: string;
   purpose: string;
