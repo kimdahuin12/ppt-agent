@@ -7,6 +7,7 @@ import GenerationStatusView from "@/components/GenerationStatus";
 import SlideCanvasEditor from "@/components/SlideCanvasEditor";
 import CritiqueReport from "@/components/CritiqueReport";
 import DownloadButtons from "@/components/DownloadButtons";
+import IntegrationButtons from "@/components/IntegrationButtons";
 import type { BriefInput, GenerationResult, GenerationStatus } from "@/types/deck";
 import { briefsMatch } from "@/lib/deck/validators";
 
@@ -401,6 +402,13 @@ export default function CreatePage() {
                     다운로드
                   </h2>
                   <DownloadButtons result={result} pptxBase64={pptxBase64} />
+                </div>
+
+                <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5">
+                  <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">
+                    외부 연동
+                  </h2>
+                  <IntegrationButtons />
                 </div>
 
                 <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5">

@@ -70,6 +70,14 @@ OPENAI_API_KEY=sk-proj-your-key-here
 
 # Vercel/serverless URL 캡처 대안 (선택)
 # SCREENSHOT_API_URL=https://your-screenshot-service.example.com/capture
+
+# Google Slides OAuth (선택 - 없으면 mock 연결)
+# GOOGLE_CLIENT_ID=your-google-client-id
+# GOOGLE_REDIRECT_URI=https://your-app.example.com/api/oauth/google-slides/callback
+
+# Canva OAuth (선택 - 없으면 mock 연결)
+# CANVA_CLIENT_ID=your-canva-client-id
+# CANVA_REDIRECT_URI=https://your-app.example.com/api/oauth/canva/callback
 ```
 
 | 변수 | 필수 | 설명 |
@@ -78,6 +86,10 @@ OPENAI_API_KEY=sk-proj-your-key-here
 | `OPENAI_MODEL` | 선택 | 사용할 모델 (기본: `gpt-4o-mini`) |
 | `ENABLE_VISION_STYLE` | 선택 | URL 캡처 후 Vision 스타일 분석 (기본: API Key 있을 때 자동) |
 | `SCREENSHOT_API_URL` | 선택 | Vercel 등 Playwright 실행이 어려운 환경에서 사용할 외부 Screenshot API |
+| `GOOGLE_CLIENT_ID` | 선택 | Google Slides OAuth 인증 URL 생성용 Client ID |
+| `GOOGLE_REDIRECT_URI` | 선택 | Google Slides OAuth Redirect URI |
+| `CANVA_CLIENT_ID` | 선택 | Canva OAuth 인증 URL 생성용 Client ID |
+| `CANVA_REDIRECT_URI` | 선택 | Canva OAuth Redirect URI |
 
 ### URL 참조 스타일 (Phase 1)
 
@@ -93,6 +105,20 @@ npx playwright install chromium
 Vercel/serverless 배포에서는 Playwright 브라우저 실행이 제한될 수 있으므로
 `SCREENSHOT_API_URL`을 설정해 외부 Screenshot API를 우선 사용하세요.
 자세한 설정은 [`docs/vercel-screenshot-api.md`](docs/vercel-screenshot-api.md)를 참고하세요.
+
+---
+
+### Google Slides / Canva 연동 (Phase 5)
+
+결과 페이지의 "외부 연동" 카드에서 Google Slides 또는 Canva 연결을 시작할 수 있습니다.
+OAuth 환경변수가 설정되어 있으면 인증 URL을 새 탭으로 열고, 설정이 없으면 데모용 mock
+연결 완료 상태를 반환합니다.
+
+현재 구현 범위:
+
+- `POST /api/oauth/google-slides`: Google OAuth 인증 URL 생성 또는 mock 연결
+- `POST /api/oauth/canva`: Canva OAuth 인증 URL 생성 또는 mock 연결
+- 실제 토큰 교환/파일 업로드는 각 서비스의 Client Secret과 callback URL 설정 후 확장
 
 ---
 
@@ -249,6 +275,10 @@ vercel
 vercel env add OPENAI_API_KEY
 vercel env add OPENAI_MODEL
 vercel env add SCREENSHOT_API_URL
+vercel env add GOOGLE_CLIENT_ID
+vercel env add GOOGLE_REDIRECT_URI
+vercel env add CANVA_CLIENT_ID
+vercel env add CANVA_REDIRECT_URI
 ```
 
 ### 자체 서버
