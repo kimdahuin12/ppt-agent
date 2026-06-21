@@ -148,7 +148,7 @@ Response: { deckSpec, updatedSlide, pptxBase64 }
 - [x] 단일 슬라이드 수정 후 나머지 슬라이드 유지
 - [x] 수정 후 PPTX 다운로드 파일 반영
 - [x] 데모 모드 mock 수정
-- [ ] 수정 undo / 히스토리 (Phase 4)
+- [x] 수정 undo / 히스토리 (Phase 4)
 
 ---
 
