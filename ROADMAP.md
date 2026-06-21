@@ -163,7 +163,7 @@ Response: { deckSpec, updatedSlide, pptxBase64 }
 
 ## Phase 5 — 고도화 (선택)
 
-- [ ] Google Slides / Canva OAuth 연동
+- [x] Google Slides / Canva OAuth 연동
 - [ ] 슬라이드 드래그 재정렬
 - [ ] 실시간 협업 (WebSocket)
 - [ ] PDF / 이미지 시퀀스 참조
