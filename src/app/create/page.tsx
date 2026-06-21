@@ -362,6 +362,7 @@ export default function CreatePage() {
                   <SlideCanvasEditor
                     deck={result.deckSpec}
                     brief={result.brief}
+                    pptxBase64={pptxBase64}
                     demoMode={result.demoMode}
                     onDeckUpdate={handleDeckUpdate}
                   />

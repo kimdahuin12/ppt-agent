@@ -7,8 +7,17 @@ import { getTheme, isDarkTheme } from "@/lib/ppt/theme";
 interface SlideCanvasEditorProps {
   deck: DeckSpec;
   brief: BriefInput;
+  pptxBase64: string;
   demoMode?: boolean;
   onDeckUpdate: (deck: DeckSpec, pptxBase64: string) => void;
+}
+
+interface EditHistoryEntry {
+  label: string;
+  deck: DeckSpec;
+  pptxBase64: string;
+  selectedIndex: number;
+  createdAt: string;
 }
 
 function SlideVisual({
@@ -331,6 +340,7 @@ function SlideVisual({
 export default function SlideCanvasEditor({
   deck,
   brief,
+  pptxBase64,
   demoMode,
   onDeckUpdate,
 }: SlideCanvasEditorProps) {
@@ -342,6 +352,7 @@ export default function SlideCanvasEditor({
   const [editError, setEditError] = useState<string | null>(null);
   const [reorderError, setReorderError] = useState<string | null>(null);
   const [slideCritique, setSlideCritique] = useState<SlideCritiqueResult | null>(null);
+  const [history, setHistory] = useState<EditHistoryEntry[]>([]);
 
   const slide = deck.slides[selected];
   const latestSlideCritique =
@@ -355,6 +366,36 @@ export default function SlideCanvasEditor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selected, deck.slides.length]);
+
+  const pushHistory = useCallback(
+    (label: string, selectedIndex: number) => {
+      setHistory((prev) =>
+        [
+          {
+            label,
+            deck,
+            pptxBase64,
+            selectedIndex,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev,
+        ].slice(0, 5)
+      );
+    },
+    [deck, pptxBase64]
+  );
+
+  const handleUndo = useCallback(() => {
+    const [latest, ...rest] = history;
+    if (!latest) return;
+
+    onDeckUpdate(latest.deck, latest.pptxBase64);
+    setSelected(Math.min(latest.selectedIndex, latest.deck.slides.length - 1));
+    setHistory(rest);
+    setSlideCritique(null);
+    setEditError(null);
+    setReorderError(null);
+  }, [history, onDeckUpdate]);
 
   const handleEdit = useCallback(async () => {
     if (!instruction.trim() || !slide) return;
@@ -384,6 +425,7 @@ export default function SlideCanvasEditor({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "수정 실패");
 
+      pushHistory(`슬라이드 ${slide.slideNumber} 수정 전`, selected);
       onDeckUpdate(data.deckSpec as DeckSpec, data.pptxBase64 as string);
       setSlideCritique(data.slideCritique as SlideCritiqueResult);
       setInstruction("");
@@ -392,7 +434,7 @@ export default function SlideCanvasEditor({
     } finally {
       setIsEditing(false);
     }
-  }, [instruction, slide, deck, brief, onDeckUpdate]);
+  }, [instruction, slide, deck, brief, onDeckUpdate, pushHistory, selected]);
 
   const handleDragStart = useCallback(
     (index: number, event: DragEvent<HTMLButtonElement>) => {
@@ -430,6 +472,7 @@ export default function SlideCanvasEditor({
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "재정렬 실패");
 
+        pushHistory(`슬라이드 ${fromIndex + 1} → ${toIndex + 1} 이동 전`, selected);
         onDeckUpdate(data.deckSpec as DeckSpec, data.pptxBase64 as string);
         setSelected(toIndex);
       } catch (err) {
@@ -438,7 +481,7 @@ export default function SlideCanvasEditor({
         setIsReordering(false);
       }
     },
-    [deck, draggedIndex, onDeckUpdate]
+    [deck, draggedIndex, onDeckUpdate, pushHistory, selected]
   );
 
   if (!slide) return null;
@@ -523,6 +566,39 @@ export default function SlideCanvasEditor({
         >
           {isEditing ? "AI 수정 중..." : "이 슬라이드 수정 적용"}
         </button>
+
+        <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-slate-300">수정 히스토리</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                최근 5개 수정/재정렬 상태를 되돌릴 수 있습니다.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={history.length === 0 || isEditing || isReordering}
+              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                history.length === 0 || isEditing || isReordering
+                  ? "bg-slate-800 text-slate-600 cursor-not-allowed"
+                  : "bg-slate-700 text-slate-200 hover:bg-slate-600"
+              }`}
+            >
+              Undo
+            </button>
+          </div>
+
+          {history.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {history.slice(0, 3).map((entry) => (
+                <li key={entry.createdAt} className="text-[11px] text-slate-500">
+                  {entry.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {latestSlideCritique && (
           <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/10 p-3 space-y-3">
