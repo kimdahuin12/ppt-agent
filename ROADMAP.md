@@ -165,7 +165,7 @@ Response: { deckSpec, updatedSlide, pptxBase64 }
 
 - [x] Google Slides / Canva OAuth 연동
 - [x] 슬라이드 드래그 재정렬
-- [ ] 실시간 협업 (WebSocket)
+- [x] 실시간 협업 (WebSocket)
 - [ ] PDF / 이미지 시퀀스 참조
 - [ ] 브랜드 키트 저장 (회사별 referenceStyle 프리셋)
 
