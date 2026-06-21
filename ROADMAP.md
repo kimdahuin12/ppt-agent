@@ -114,7 +114,7 @@ Phase 4→5를 **항목 1개씩 자동 이어가려면** Cursor Automations pref
 - [x] title/content/stats/closing/quote 등 주요 slideType 시각 렌더
 - [x] referenceStyle 커스텀 테마 반영
 - [x] 키보드 ←/→ 슬라이드 이동
-- [ ] 모든 slideType 100% PPTX 일치 (Phase 4)
+- [x] 모든 slideType 100% PPTX 일치 (Phase 4)
 
 ---
 
