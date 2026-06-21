@@ -87,7 +87,7 @@ Phase 4→5를 **항목 1개씩 자동 이어가려면** Cursor Automations pref
 - [x] `https://example.com` URL로 덱 생성 시 참조 테마 반영 (HTML/캡처 폴백)
 - [x] 캡처 실패 시 HTML 폴백 + 사용자에게 안내
 - [x] 데모 모드에서 mock 스타일 프로필 반환
-- [ ] Vercel/serverless Playwright 배포 (Phase 4)
+- [x] Vercel/serverless Playwright 배포 (Phase 4)
 
 ---
 
