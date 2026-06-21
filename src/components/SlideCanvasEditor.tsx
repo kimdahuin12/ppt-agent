@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, type DragEvent } from "react";
 import type { DeckSpec, SlideSpec, BriefInput, SlideCritiqueResult } from "@/types/deck";
 import { getTheme, isDarkTheme } from "@/lib/ppt/theme";
 
@@ -204,7 +204,10 @@ export default function SlideCanvasEditor({
   const [selected, setSelected] = useState(0);
   const [instruction, setInstruction] = useState("");
   const [isEditing, setIsEditing] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
+  const [reorderError, setReorderError] = useState<string | null>(null);
   const [slideCritique, setSlideCritique] = useState<SlideCritiqueResult | null>(null);
 
   const slide = deck.slides[selected];
@@ -258,6 +261,53 @@ export default function SlideCanvasEditor({
     }
   }, [instruction, slide, deck, brief, onDeckUpdate]);
 
+  const handleDragStart = useCallback(
+    (index: number, event: DragEvent<HTMLButtonElement>) => {
+      setDraggedIndex(index);
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(index));
+    },
+    []
+  );
+
+  const handleDrop = useCallback(
+    async (toIndex: number, event: DragEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      const rawIndex = event.dataTransfer.getData("text/plain");
+      const fromIndex = draggedIndex ?? Number.parseInt(rawIndex, 10);
+      setDraggedIndex(null);
+
+      if (!Number.isInteger(fromIndex) || fromIndex === toIndex) return;
+
+      setIsReordering(true);
+      setReorderError(null);
+      setSlideCritique(null);
+
+      try {
+        const res = await fetch("/api/reorder-slides", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            deckSpec: deck,
+            fromIndex,
+            toIndex,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "재정렬 실패");
+
+        onDeckUpdate(data.deckSpec as DeckSpec, data.pptxBase64 as string);
+        setSelected(toIndex);
+      } catch (err) {
+        setReorderError(err instanceof Error ? err.message : "슬라이드 재정렬 중 오류");
+      } finally {
+        setIsReordering(false);
+      }
+    },
+    [deck, draggedIndex, onDeckUpdate]
+  );
+
   if (!slide) return null;
 
   const critiqueChecks = latestSlideCritique
@@ -276,12 +326,24 @@ export default function SlideCanvasEditor({
           <button
             key={s.slideNumber}
             type="button"
+            draggable={!isReordering}
+            onDragStart={(event) => handleDragStart(i, event)}
+            onDragEnd={() => setDraggedIndex(null)}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+            }}
+            onDrop={(event) => handleDrop(i, event)}
             onClick={() => setSelected(i)}
+            disabled={isReordering}
+            aria-label={`슬라이드 ${i + 1} 선택 또는 드래그 재정렬`}
             className={`shrink-0 rounded-lg overflow-hidden border-2 transition ${
               i === selected
                 ? "border-cyan-400 shadow-lg shadow-cyan-500/20"
                 : "border-slate-700 opacity-70 hover:opacity-100"
-            }`}
+            } ${
+              draggedIndex === i ? "scale-95 opacity-50" : ""
+            } ${isReordering ? "cursor-wait" : "cursor-grab active:cursor-grabbing"}`}
           >
             <SlideVisual slide={s} deck={deck} scale={0.12} />
           </button>
@@ -294,10 +356,12 @@ export default function SlideCanvasEditor({
 
       <div className="flex items-center justify-between text-xs text-slate-500">
         <span>
-          슬라이드 {selected + 1} / {deck.slides.length} · ← → 키로 이동
+          슬라이드 {selected + 1} / {deck.slides.length} · ← → 키 이동 · 드래그로 순서 변경
         </span>
         <span className="capitalize">{slide.slideType}</span>
       </div>
+      {isReordering && <p className="text-xs text-cyan-300">슬라이드 순서를 저장 중...</p>}
+      {reorderError && <p className="text-xs text-red-400">{reorderError}</p>}
 
       <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700 space-y-3">
         <label className="block text-sm font-semibold text-slate-300">
