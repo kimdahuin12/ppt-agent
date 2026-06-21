@@ -155,7 +155,7 @@ Response: { deckSpec, updatedSlide, pptxBase64 }
 ## Phase 4 — 품질 & 성능
 
 - [x] 슬라이드 수정 후 경량 critique (해당 슬라이드만)
-- [ ] pptxBase64 클라이언트 캐시 최적화 (슬라이드 수정 시 partial update 검토)
+- [x] pptxBase64 클라이언트 캐시 최적화 (슬라이드 수정 시 partial update 검토)
 - [ ] 참조 캡처 결과 서버 캐시 (URL hash → 24h)
 - [ ] Playwright Vercel 배포 가이드 (`Dockerfile` 또는 Screenshot API)
 
