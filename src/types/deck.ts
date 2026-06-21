@@ -114,6 +114,28 @@ export interface CritiqueIssue {
   suggestion: string;
 }
 
+export interface SlideCritiqueResult {
+  slideNumber: number;
+  score: number;
+  grade: "A" | "B" | "C" | "D" | "F";
+  summary: string;
+  passed: boolean;
+  checks: {
+    instructionAlignment: number;
+    clarity: number;
+    informationDensity: number;
+    toneConsistency: number;
+  };
+  issues: CritiqueIssue[];
+  suggestions: string[];
+}
+
+export interface ReferenceMediaFile {
+  name: string;
+  mimeType: string;
+  base64: string;
+}
+
 export interface BriefInput {
   topic: string;
   purpose: string;
@@ -131,6 +153,8 @@ export interface BriefInput {
   referencePptUrl?: string;
   /** 참조 PPT 파일 (base64, 클라이언트 업로드) */
   referencePptBase64?: string;
+  /** 참조 PDF/이미지 시퀀스 파일 */
+  referenceMediaFiles?: ReferenceMediaFile[];
   /** 서버에서 파싱 후 채워지는 스타일 프로필 */
   referenceStyle?: ReferenceStyleProfile;
 }

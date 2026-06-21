@@ -1,6 +1,7 @@
 import type { BriefInput, ReferenceStyleProfile } from "@/types/deck";
 import { parseReferencePptx } from "./parseReferencePptx";
 import { capturePageReference } from "./capturePageReference";
+import { parseReferenceMedia } from "./parseReferenceMedia";
 
 const MAX_REFERENCE_SIZE = 15 * 1024 * 1024;
 
@@ -64,6 +65,14 @@ export async function resolveReferenceStyle(
   brief: BriefInput
 ): Promise<ReferenceStyleProfile | null> {
   if (!brief.useReferenceStyle) return null;
+
+  if (brief.referenceStyle) {
+    return brief.referenceStyle;
+  }
+
+  if (brief.referenceMediaFiles?.length) {
+    return parseReferenceMedia(brief.referenceMediaFiles);
+  }
 
   if (brief.referencePptBase64) {
     return parseReferencePptx(decodeBase64Pptx(brief.referencePptBase64));

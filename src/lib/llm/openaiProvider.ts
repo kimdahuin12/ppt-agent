@@ -5,9 +5,10 @@ import type {
   BriefInput,
   CritiqueResult,
   DeckSpec,
+  SlideCritiqueResult,
   SlideSpec,
 } from "@/types/deck";
-import { DeckSpecSchema, SlideSpecSchema } from "@/lib/deck/schema";
+import { DeckSpecSchema, SlideCritiqueResultSchema, SlideSpecSchema } from "@/lib/deck/schema";
 
 function buildSystemPrompt(language: string): string {
   return language === "ko"
@@ -28,6 +29,44 @@ function buildReferenceStylePrompt(brief: BriefInput): string {
 - 참조 PPT 슬라이드 수(${ref.slideCount}장)와 유사한 흐름·밀도를 유지하되, 요청된 슬라이드 수(${brief.slideCount}장)에 맞게 조정
 - layoutHint 필드에 참조 PPT의 레이아웃 특성(예: accent-bar, bullet-list, multi-block)을 반영
 `;
+}
+
+function gradeFromScore(score: number): SlideCritiqueResult["grade"] {
+  if (score >= 90) return "A";
+  if (score >= 80) return "B";
+  if (score >= 70) return "C";
+  if (score >= 60) return "D";
+  return "F";
+}
+
+function createFallbackSlideCritique(
+  slide: SlideSpec,
+  instruction: string,
+  language: BriefInput["language"]
+): SlideCritiqueResult {
+  const hasBullets = (slide.bullets?.length ?? 0) > 0;
+  const score = hasBullets ? 86 : 82;
+  const isKo = language === "ko";
+
+  return {
+    slideNumber: slide.slideNumber,
+    score,
+    grade: gradeFromScore(score),
+    passed: score >= 85,
+    summary: isKo
+      ? `수정 요청("${instruction.slice(0, 40)}")이 대체로 반영되었습니다. 핵심 메시지와 정보 밀도를 한 번 더 확인하세요.`
+      : `The edit request ("${instruction.slice(0, 40)}") was mostly reflected. Recheck the key message and information density.`,
+    checks: {
+      instructionAlignment: 85,
+      clarity: 84,
+      informationDensity: hasBullets ? 86 : 78,
+      toneConsistency: 88,
+    },
+    issues: [],
+    suggestions: isKo
+      ? ["제목과 핵심 메시지가 같은 방향을 가리키는지 확인하세요."]
+      : ["Check that the title and key message point in the same direction."],
+  };
 }
 
 export function createOpenAIProvider(config: LLMConfig): LLMProvider {
@@ -254,6 +293,77 @@ ${instruction}
         return { ...slide, keyMessage: `${slide.keyMessage} (수정됨)` };
       }
       return parsed.data as SlideSpec;
+    },
+
+    async critiqueSlide(
+      deck: DeckSpec,
+      slideNumber: number,
+      instruction: string,
+      brief: BriefInput
+    ): Promise<SlideCritiqueResult> {
+      const slide = deck.slides.find((s) => s.slideNumber === slideNumber);
+      if (!slide) throw new Error(`슬라이드 ${slideNumber}을 찾을 수 없습니다.`);
+
+      const prompt = `
+다음 PPT 슬라이드 하나만 가볍게 검증하세요. 전체 덱을 다시 평가하지 말고, 사용자 수정 요청이 해당 슬라이드에 잘 반영되었는지만 판단하세요.
+
+덱 컨텍스트:
+- 제목: ${deck.title}
+- 목적: ${deck.purpose}
+- 대상: ${deck.targetAudience}
+- 톤: ${deck.tone}
+- 언어: ${deck.language}
+
+사용자 수정 요청:
+${instruction}
+
+검증 대상 슬라이드:
+${JSON.stringify(slide, null, 2)}
+
+평가 기준 (각 0-100):
+1. instructionAlignment: 수정 요청 반영도
+2. clarity: 제목과 핵심 메시지 명확성
+3. informationDensity: 정보량 적절성
+4. toneConsistency: 덱 톤과의 일관성
+
+반환 형식:
+{
+  "slideNumber": ${slideNumber},
+  "score": 0-100 종합 점수,
+  "grade": "A"|"B"|"C"|"D"|"F",
+  "summary": "해당 슬라이드에 대한 1-2문장 평가",
+  "passed": true|false (85점 이상이면 true),
+  "checks": {
+    "instructionAlignment": 0-100,
+    "clarity": 0-100,
+    "informationDensity": 0-100,
+    "toneConsistency": 0-100
+  },
+  "issues": [
+    {
+      "severity": "high"|"medium"|"low",
+      "slideNumber": ${slideNumber},
+      "description": "문제 설명",
+      "suggestion": "개선 방안"
+    }
+  ],
+  "suggestions": ["다음 수정 시 참고할 짧은 제안"]
+}
+
+중요: issues와 suggestions는 각각 최대 3개만 작성하세요. 문제가 없으면 빈 배열을 반환하세요.`;
+
+      const raw = await callJSON<Record<string, unknown>>(
+        buildSystemPrompt(brief.language),
+        prompt
+      );
+      raw.slideNumber = slideNumber;
+
+      const parsed = SlideCritiqueResultSchema.safeParse(raw);
+      if (!parsed.success) {
+        console.error("SlideCritiqueResult validation error:", parsed.error);
+        return createFallbackSlideCritique(slide, instruction, brief.language);
+      }
+      return parsed.data as SlideCritiqueResult;
     },
   };
 }

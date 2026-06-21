@@ -7,6 +7,25 @@ import { createMockProvider } from "@/lib/llm/mockProvider";
 import { resolveReferenceStyle } from "@/lib/ppt/resolveReferenceStyle";
 import type { BriefInput, GenerationStatus } from "@/types/deck";
 
+const ReferenceStyleSchema = z.object({
+  slideCount: z.number().int().positive(),
+  slideStructure: z.array(z.string()),
+  colors: z.object({
+    background: z.string(),
+    primary: z.string(),
+    accent: z.string(),
+    text: z.string(),
+    surface: z.string(),
+    isDark: z.boolean(),
+  }),
+  fonts: z.object({
+    title: z.string(),
+    body: z.string(),
+  }),
+  layoutPatterns: z.array(z.string()),
+  summary: z.string(),
+});
+
 const BriefInputSchema = z.object({
   topic: z.string().min(1).max(200),
   purpose: z.string().min(1).max(300),
@@ -21,6 +40,17 @@ const BriefInputSchema = z.object({
   useReferenceStyle: z.boolean().optional(),
   referencePptUrl: z.string().max(2000).optional(),
   referencePptBase64: z.string().max(20_000_000).optional(),
+  referenceMediaFiles: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(200),
+        mimeType: z.string().min(1).max(100),
+        base64: z.string().max(20_000_000),
+      })
+    )
+    .max(8)
+    .optional(),
+  referenceStyle: ReferenceStyleSchema.optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -65,6 +95,7 @@ export async function POST(req: NextRequest) {
 
           brief.referenceStyle = (await resolveReferenceStyle(brief)) ?? undefined;
           delete brief.referencePptBase64;
+          delete brief.referenceMediaFiles;
         }
 
         const provider = isDemo

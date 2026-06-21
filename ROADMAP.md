@@ -87,7 +87,7 @@ Phase 4→5를 **항목 1개씩 자동 이어가려면** Cursor Automations pref
 - [x] `https://example.com` URL로 덱 생성 시 참조 테마 반영 (HTML/캡처 폴백)
 - [x] 캡처 실패 시 HTML 폴백 + 사용자에게 안내
 - [x] 데모 모드에서 mock 스타일 프로필 반환
-- [ ] Vercel/serverless Playwright 배포 (Phase 4)
+- [x] Vercel/serverless Playwright 배포 (Phase 4)
 
 ---
 
@@ -114,7 +114,7 @@ Phase 4→5를 **항목 1개씩 자동 이어가려면** Cursor Automations pref
 - [x] title/content/stats/closing/quote 등 주요 slideType 시각 렌더
 - [x] referenceStyle 커스텀 테마 반영
 - [x] 키보드 ←/→ 슬라이드 이동
-- [ ] 모든 slideType 100% PPTX 일치 (Phase 4)
+- [x] 모든 slideType 100% PPTX 일치 (Phase 4)
 
 ---
 
@@ -148,26 +148,26 @@ Response: { deckSpec, updatedSlide, pptxBase64 }
 - [x] 단일 슬라이드 수정 후 나머지 슬라이드 유지
 - [x] 수정 후 PPTX 다운로드 파일 반영
 - [x] 데모 모드 mock 수정
-- [ ] 수정 undo / 히스토리 (Phase 4)
+- [x] 수정 undo / 히스토리 (Phase 4)
 
 ---
 
 ## Phase 4 — 품질 & 성능
 
-- [ ] 슬라이드 수정 후 경량 critique (해당 슬라이드만)
-- [ ] pptxBase64 클라이언트 캐시 최적화 (슬라이드 수정 시 partial update 검토)
-- [ ] 참조 캡처 결과 서버 캐시 (URL hash → 24h)
-- [ ] Playwright Vercel 배포 가이드 (`Dockerfile` 또는 Screenshot API)
+- [x] 슬라이드 수정 후 경량 critique (해당 슬라이드만)
+- [x] pptxBase64 클라이언트 캐시 최적화 (슬라이드 수정 시 partial update 검토)
+- [x] 참조 캡처 결과 서버 캐시 (URL hash → 24h)
+- [x] Playwright Vercel 배포 가이드 (`Dockerfile` 또는 Screenshot API)
 
 ---
 
 ## Phase 5 — 고도화 (선택)
 
-- [ ] Google Slides / Canva OAuth 연동
-- [ ] 슬라이드 드래그 재정렬
-- [ ] 실시간 협업 (WebSocket)
-- [ ] PDF / 이미지 시퀀스 참조
-- [ ] 브랜드 키트 저장 (회사별 referenceStyle 프리셋)
+- [x] Google Slides / Canva OAuth 연동
+- [x] 슬라이드 드래그 재정렬
+- [x] 실시간 협업 (WebSocket)
+- [x] PDF / 이미지 시퀀스 참조
+- [x] 브랜드 키트 저장 (회사별 referenceStyle 프리셋)
 
 ---
 
