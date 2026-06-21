@@ -8,6 +8,7 @@ import SlideCanvasEditor from "@/components/SlideCanvasEditor";
 import CritiqueReport from "@/components/CritiqueReport";
 import DownloadButtons from "@/components/DownloadButtons";
 import IntegrationButtons from "@/components/IntegrationButtons";
+import CollaborationPanel from "@/components/CollaborationPanel";
 import type { BriefInput, GenerationResult, GenerationStatus } from "@/types/deck";
 import { briefsMatch } from "@/lib/deck/validators";
 
@@ -409,6 +410,16 @@ export default function CreatePage() {
                     외부 연동
                   </h2>
                   <IntegrationButtons />
+                </div>
+
+                <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5">
+                  <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">
+                    실시간 협업
+                  </h2>
+                  <CollaborationPanel
+                    deckId={result.deckSpec.generatedAt}
+                    deckTitle={result.deckSpec.title}
+                  />
                 </div>
 
                 <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5">

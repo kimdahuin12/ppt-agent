@@ -78,6 +78,9 @@ OPENAI_API_KEY=sk-proj-your-key-here
 # Canva OAuth (선택 - 없으면 mock 연결)
 # CANVA_CLIENT_ID=your-canva-client-id
 # CANVA_REDIRECT_URI=https://your-app.example.com/api/oauth/canva/callback
+
+# 실시간 협업 WebSocket 서버 (선택 - 없으면 브라우저 mock 채널)
+# NEXT_PUBLIC_COLLAB_WS_URL=wss://your-collab-server.example.com
 ```
 
 | 변수 | 필수 | 설명 |
@@ -90,6 +93,7 @@ OPENAI_API_KEY=sk-proj-your-key-here
 | `GOOGLE_REDIRECT_URI` | 선택 | Google Slides OAuth Redirect URI |
 | `CANVA_CLIENT_ID` | 선택 | Canva OAuth 인증 URL 생성용 Client ID |
 | `CANVA_REDIRECT_URI` | 선택 | Canva OAuth Redirect URI |
+| `NEXT_PUBLIC_COLLAB_WS_URL` | 선택 | 실시간 협업용 WebSocket 서버 URL. 없으면 BroadcastChannel mock 사용 |
 
 ### URL 참조 스타일 (Phase 1)
 
@@ -119,6 +123,29 @@ OAuth 환경변수가 설정되어 있으면 인증 URL을 새 탭으로 열고,
 - `POST /api/oauth/google-slides`: Google OAuth 인증 URL 생성 또는 mock 연결
 - `POST /api/oauth/canva`: Canva OAuth 인증 URL 생성 또는 mock 연결
 - 실제 토큰 교환/파일 업로드는 각 서비스의 Client Secret과 callback URL 설정 후 확장
+
+---
+
+### 실시간 협업 (Phase 5)
+
+결과 페이지의 "실시간 협업" 카드는 `NEXT_PUBLIC_COLLAB_WS_URL`이 설정되어 있으면
+해당 WebSocket 서버에 연결해 `join`, `leave`, `deck-update` 이벤트를 주고받습니다.
+환경변수가 없으면 브라우저 `BroadcastChannel` 기반 mock 모드로 동작해 같은 브라우저의
+다른 탭 사이에서 협업 이벤트를 확인할 수 있습니다.
+
+WebSocket 서버는 아래 형태의 JSON 이벤트를 처리하면 됩니다:
+
+```json
+{
+  "type": "join",
+  "userId": "user-abc123",
+  "deckId": "2026-06-21T13:00:00.000Z",
+  "deckTitle": "Deck title",
+  "timestamp": 1782046800000
+}
+```
+
+서버가 `userCount`를 포함한 presence 이벤트를 브로드캐스트하면 UI 참여자 수가 갱신됩니다.
 
 ---
 
@@ -279,6 +306,7 @@ vercel env add GOOGLE_CLIENT_ID
 vercel env add GOOGLE_REDIRECT_URI
 vercel env add CANVA_CLIENT_ID
 vercel env add CANVA_REDIRECT_URI
+vercel env add NEXT_PUBLIC_COLLAB_WS_URL
 ```
 
 ### 자체 서버
