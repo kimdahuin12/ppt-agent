@@ -28,6 +28,21 @@ const LANG_OPTIONS: { value: OutputLanguage; label: string }[] = [
   { value: "en", label: "English" },
 ];
 
+const MAX_REFERENCE_SIZE = 15 * 1024 * 1024;
+const MAX_MEDIA_FILES = 8;
+
+function readFileBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      resolve(result.split(",")[1] ?? result);
+    };
+    reader.onerror = () => reject(new Error("파일을 읽을 수 없습니다."));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
   const [form, setForm] = useState<BriefInput>({
     topic: "",
@@ -57,35 +72,74 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
   }
 
   async function handleReferenceFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
 
     setReferenceError(null);
 
-    if (!file.name.toLowerCase().endsWith(".pptx")) {
-      setReferenceError("PPTX 파일만 업로드할 수 있습니다.");
+    if (files.length > MAX_MEDIA_FILES) {
+      setReferenceError(`참조 파일은 최대 ${MAX_MEDIA_FILES}개까지 업로드할 수 있습니다.`);
       return;
     }
 
-    if (file.size > 15 * 1024 * 1024) {
-      setReferenceError("파일 크기는 15MB 이하여야 합니다.");
+    const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+    if (totalSize > MAX_REFERENCE_SIZE) {
+      setReferenceError("참조 파일 총 크기는 15MB 이하여야 합니다.");
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      const base64 = result.split(",")[1] ?? result;
+    const pptxFiles = files.filter((file) => file.name.toLowerCase().endsWith(".pptx"));
+    if (pptxFiles.length > 0) {
+      if (files.length > 1) {
+        setReferenceError("PPTX 참조는 단일 파일만 업로드할 수 있습니다.");
+        return;
+      }
+
+      try {
+        const base64 = await readFileBase64(pptxFiles[0]);
+        setForm((prev) => ({
+          ...prev,
+          useReferenceStyle: true,
+          referencePptBase64: base64,
+          referenceMediaFiles: undefined,
+          referencePptUrl: "",
+        }));
+        setReferenceFileName(pptxFiles[0].name);
+      } catch {
+        setReferenceError("파일을 읽을 수 없습니다.");
+      }
+      return;
+    }
+
+    const invalidFile = files.find(
+      (file) => file.type !== "application/pdf" && !file.type.startsWith("image/")
+    );
+    if (invalidFile) {
+      setReferenceError("PPTX, PDF 또는 이미지 파일만 업로드할 수 있습니다.");
+      return;
+    }
+
+    try {
+      const mediaFiles = await Promise.all(
+        files.map(async (file) => ({
+          name: file.name,
+          mimeType: file.type || "application/octet-stream",
+          base64: await readFileBase64(file),
+        }))
+      );
       setForm((prev) => ({
         ...prev,
         useReferenceStyle: true,
-        referencePptBase64: base64,
+        referencePptBase64: undefined,
+        referenceMediaFiles: mediaFiles,
         referencePptUrl: "",
       }));
-      setReferenceFileName(file.name);
-    };
-    reader.onerror = () => setReferenceError("파일을 읽을 수 없습니다.");
-    reader.readAsDataURL(file);
+      setReferenceFileName(
+        mediaFiles.length === 1 ? mediaFiles[0].name : `${mediaFiles.length}개 미디어 파일`
+      );
+    } catch {
+      setReferenceError("파일을 읽을 수 없습니다.");
+    }
   }
 
   function clearReferenceFile() {
@@ -93,6 +147,7 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
     setForm((prev) => ({
       ...prev,
       referencePptBase64: undefined,
+      referenceMediaFiles: undefined,
     }));
   }
 
@@ -105,13 +160,15 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
       delete brief.useReferenceStyle;
       delete brief.referencePptUrl;
       delete brief.referencePptBase64;
+      delete brief.referenceMediaFiles;
     } else {
-      if (!brief.referencePptUrl && !brief.referencePptBase64) {
-        setReferenceError("참조 PPT URL 또는 파일을 입력해주세요.");
+      if (!brief.referencePptUrl && !brief.referencePptBase64 && !brief.referenceMediaFiles?.length) {
+        setReferenceError("참조 링크 또는 파일을 입력해주세요.");
         return;
       }
       if (!brief.referencePptUrl) delete brief.referencePptUrl;
       if (!brief.referencePptBase64) delete brief.referencePptBase64;
+      if (!brief.referenceMediaFiles?.length) delete brief.referenceMediaFiles;
     }
     setReferenceError(null);
     onSubmit(brief);
@@ -302,7 +359,11 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
                 ...prev,
                 useReferenceStyle: !prev.useReferenceStyle,
                 ...(prev.useReferenceStyle
-                  ? { referencePptUrl: "", referencePptBase64: undefined }
+                  ? {
+                      referencePptUrl: "",
+                      referencePptBase64: undefined,
+                      referenceMediaFiles: undefined,
+                    }
                   : {}),
               }));
             }}
@@ -331,7 +392,11 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
                   handleChange(e);
                   if (e.target.value) {
                     setReferenceFileName(null);
-                    setForm((prev) => ({ ...prev, referencePptBase64: undefined }));
+                    setForm((prev) => ({
+                      ...prev,
+                      referencePptBase64: undefined,
+                      referenceMediaFiles: undefined,
+                    }));
                   }
                 }}
                 placeholder="https://example.com 또는 https://.../template.pptx"
@@ -347,7 +412,7 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
 
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                PPT 파일 업로드
+                참조 파일 업로드
               </label>
               {referenceFileName ? (
                 <div className="flex items-center gap-2 bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5">
@@ -366,11 +431,12 @@ export default function BriefForm({ onSubmit, isLoading }: BriefFormProps) {
                 <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-600 rounded-lg cursor-pointer bg-slate-900/50 hover:border-cyan-400/50 hover:bg-slate-900 transition">
                   <span className="text-2xl mb-1">📄</span>
                   <span className="text-xs text-slate-400">
-                    .pptx 파일을 드래그하거나 클릭 (최대 15MB)
+                    PPTX 1개 또는 PDF/이미지 최대 8개 (총 15MB)
                   </span>
                   <input
                     type="file"
-                    accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    multiple
+                    accept=".pptx,.pdf,image/png,image/jpeg,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                     onChange={handleReferenceFile}
                     className="hidden"
                   />

@@ -21,6 +21,16 @@ const BriefInputSchema = z.object({
   useReferenceStyle: z.boolean().optional(),
   referencePptUrl: z.string().max(2000).optional(),
   referencePptBase64: z.string().max(20_000_000).optional(),
+  referenceMediaFiles: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(200),
+        mimeType: z.string().min(1).max(100),
+        base64: z.string().max(20_000_000),
+      })
+    )
+    .max(8)
+    .optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -65,6 +75,7 @@ export async function POST(req: NextRequest) {
 
           brief.referenceStyle = (await resolveReferenceStyle(brief)) ?? undefined;
           delete brief.referencePptBase64;
+          delete brief.referenceMediaFiles;
         }
 
         const provider = isDemo

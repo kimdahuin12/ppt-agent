@@ -98,6 +98,7 @@ OPENAI_API_KEY=sk-proj-your-key-here
 ### URL 참조 스타일 (Phase 1)
 
 웹 URL을 참조로 입력하면 Playwright로 페이지를 캡처해 색상·레이아웃을 추출합니다.
+참조 파일은 PPTX 단일 업로드뿐 아니라 PDF 또는 이미지 시퀀스 업로드도 지원합니다.
 
 ```bash
 # 최초 1회 — Chromium 설치 (로컬 개발)
@@ -109,6 +110,13 @@ npx playwright install chromium
 Vercel/serverless 배포에서는 Playwright 브라우저 실행이 제한될 수 있으므로
 `SCREENSHOT_API_URL`을 설정해 외부 Screenshot API를 우선 사용하세요.
 자세한 설정은 [`docs/vercel-screenshot-api.md`](docs/vercel-screenshot-api.md)를 참고하세요.
+
+PDF/이미지 참조의 현재 구현 범위:
+
+- PPTX: 기존 파서로 색상·구조 추출
+- 이미지: 첫 번째 유효 이미지에서 dominant colors 추출, 이미지 시퀀스 레이아웃 힌트 생성
+- PDF: 외부 PDF 렌더러 없이 문서형 mock 스타일 프로필 생성
+- 파일 제한: PPTX 1개 또는 PDF/이미지 최대 8개, 총 15MB 이하
 
 ---
 
